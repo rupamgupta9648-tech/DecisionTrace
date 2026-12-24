@@ -1,0 +1,67 @@
+# Production configuration template. Serverpod Cloud manages production
+# configuration at runtime and does not upload this file by default. For
+# non-Cloud hosting, replace the example project ID with the actual domain.
+
+# Configuration for the main API server.
+apiServer:
+  port: 8080
+  publicHost: your-project-id.api.serverpod.space
+  publicPort: 443
+  publicScheme: https
+
+# Cloud Web URL traffic is routed to this server.
+webServer:
+  port: 8082
+  publicHost: your-project-id.serverpod.space
+  publicPort: 443
+  publicScheme: https
+
+# Configuration for the Insights server.
+insightsServer:
+  port: 8081
+  publicHost: your-project-id.insights.serverpod.space
+  publicPort: 443
+  publicScheme: https
+
+
+# Serverpod Cloud injects managed database connection settings at runtime
+# when the database is enabled. This section also lets Cloud preselect the DB
+# option during project creation. Do not copy real database credentials here.
+database:
+  host: database.private-production.examplepod.com
+  port: 5432
+  name: serverpod
+  user: postgres
+  requireSsl: true
+  #isUnixSocket: true # defaults to false
+  #maxConnectionCount: 10 # Defaults to 10, a negative or null value removes the limit
+
+
+maxRequestSize: 524288 # The maximum size of requests allowed in bytes
+
+sessionLogs:
+  consoleEnabled: false
+# persistentEnabled: true
+# consoleLogFormat: json # Defaults to "json", options are "text" or "json"
+
+#futureCall:
+#  enabled: true # Defaults to true, set to false to disable scheduling and running future calls
+#  executionEnabled: true # Defaults to true
+#  concurrencyLimit: 1 # Defaults to 1, a negative or null value removes the limit
+#  scanInterval: 5000 # Unit in milliseconds, defaults to 5000
+
+# Recommended when serving web clients: keeps auth tokens in httpOnly
+# cookies. Without this, web tokens live in JavaScript-readable storage,
+# where any XSS can steal them. Web clients opt in with
+# `client.cookieAuth = true`. Requires `allowedOrigins`; browsers from
+# origins not in the list lose cross-origin access, including to public
+# endpoints.
+#authCookie:
+#  sameSite: lax # Defaults to "lax", options are "strict" or "none"
+#  #name: serverpod_auth # Defaults to "serverpod_auth"
+#  #refreshName: serverpod_auth_refresh # Defaults to "<name>_refresh"
+#  #domain: examplepod.com # Defaults to host-only; set to share across subdomains
+#  #path: / # Defaults to "/"
+#  #secure: true # Defaults to true; the cookie is only sent over https
+#allowedOrigins:
+#  - https://app.examplepod.com # The origin serving your Flutter web app
