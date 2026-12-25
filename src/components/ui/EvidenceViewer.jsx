@@ -15,22 +15,22 @@ export function EvidenceViewer({
 }) {
   if (!quote) {
     return (
-      <div className="rounded-lg border border-dashed border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink-secondary">
-        No verbatim transcript quotation attached to this record.
+      <div className="border border-dashed border-line-strong bg-surface-subtle px-4 py-3 text-sm text-ink-secondary">
+        No transcript quote attached.
       </div>
     );
   }
 
   return (
     <div
-      className={`rounded-lg border border-line bg-surface-subtle/70 ${
+      className={`border border-line bg-surface-subtle/70 ${
         compact ? 'p-3.5' : 'p-4'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
           <Quote className="h-3.5 w-3.5 text-accent" />
-          Original transcript evidence
+          Transcript evidence
         </span>
         <SourceBadge type={sourceType} />
       </div>

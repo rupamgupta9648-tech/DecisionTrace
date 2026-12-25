@@ -17,6 +17,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
 import { SearchBar } from '../components/ui/SearchBar';
@@ -25,7 +26,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Skeleton } from '../components/ui/Skeleton';
 import { formatDate } from '../utils/formatters';
 
-const ANALYZE_ENDPOINT = `${(import.meta.env.VITE_API_URL || 'http://localhost:5001').replace(/\/$/, '')}/api/analyze-meeting`;
+const ANALYZE_ENDPOINT = `${(import.meta.env.VITE_API_URL || '').replace(/\/$/, '')}/api/analyze-meeting`;
 
 function isValidDateInput(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -34,8 +35,45 @@ function isValidDateInput(value) {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
+function AnalysisSteps({ current }) {
+  const steps = ['Details', 'Transcript', 'Analyze', 'Review', 'Save'];
+
+  return (
+    <ol aria-label="Meeting analysis steps" className="flex flex-wrap gap-x-4 gap-y-2 border-y border-line py-3">
+      {steps.map((step, index) => {
+        const number = index + 1;
+        const active = number === current;
+        const complete = number < current;
+        return (
+          <li
+            key={step}
+            aria-current={active ? 'step' : undefined}
+            className={`inline-flex items-center gap-1.5 text-xs ${
+              active ? 'font-medium text-accent' : complete ? 'text-ink-secondary' : 'text-ink-muted'
+            }`}
+          >
+            <span
+              className={`flex h-5 w-5 items-center justify-center rounded-full border text-[10px] ${
+                active
+                  ? 'border-accent bg-accent text-accent-ink'
+                  : complete
+                  ? 'border-success bg-success-soft text-success'
+                  : 'border-line text-ink-muted'
+              }`}
+            >
+              {number}
+            </span>
+            {step}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function MeetingsPage() {
   const { meetings, decisions, addMeetingWithAnalysis } = useWorkspace();
+  const { session, user } = useAuth();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -53,6 +91,8 @@ export function MeetingsPage() {
   const [formError, setFormError] = useState('');
   const [errorKind, setErrorKind] = useState('validation'); // validation | api | gemini
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveKey, setSaveKey] = useState('');
   const fileInputRef = useRef(null);
 
   // Structured Gemini analysis response
@@ -150,6 +190,11 @@ export function MeetingsPage() {
       setFormError('Please paste a meeting transcript (or upload a .txt file).');
       return;
     }
+    if (!session?.access_token || user?.isDemo) {
+      setErrorKind('api');
+      setFormError('Sign in with a DecisionTrace account to analyze a meeting transcript.');
+      return;
+    }
 
     setIsAnalyzing(true);
     setMode('analyzing');
@@ -157,7 +202,10 @@ export function MeetingsPage() {
     try {
       const response = await fetch(ANALYZE_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({
           meeting_title: title.trim(),
           meeting_date: date,
@@ -181,6 +229,7 @@ export function MeetingsPage() {
       }
 
       setAnalysisResult(payload);
+      setSaveKey(crypto.randomUUID());
       setMode('results');
 
       toast({
@@ -194,8 +243,7 @@ export function MeetingsPage() {
       let message = err?.message || 'Unable to analyze meeting transcript.';
       if (err?.name === 'TypeError') {
         setErrorKind('api');
-        message =
-          'Could not connect to the backend at http://localhost:5001. Make sure the Express server is running (npm run server).';
+        message = 'Could not connect to the DecisionTrace API. Check the backend configuration and try again.';
       }
       setFormError(message);
       setMode('new');
@@ -210,7 +258,7 @@ export function MeetingsPage() {
     }
   };
 
-  const handleSaveToWorkspace = () => {
+  const handleSaveToWorkspace = async () => {
     if (!analysisResult) return;
 
     const mappedDecisions = analysisResult.decisions.map((d) => ({
@@ -218,27 +266,26 @@ export function MeetingsPage() {
       summary: d.reasoning || d.title,
       reasoning: d.reasoning || '',
       alternatives: d.rejected_alternative ? [d.rejected_alternative] : [],
-      evidenceQuote: d.source_quote || '',
-      evidenceSpeaker: d.owner || null,
+      source_quote: d.source_quote || null,
+      source_speaker: null,
+      source_timestamp: null,
       owner: d.owner || 'Unassigned',
       deadline: d.deadline || null,
       status: d.status === 'Active' ? 'Approved' : d.status === 'Superseded' ? 'Superseded' : 'Proposed',
       confidence: d.source_quote ? 'High' : 'Medium',
-    }));
-
-    const mappedActions = analysisResult.decisions.flatMap((d) =>
-      (d.action_items || []).map((item) => ({
+      source_type: d.source_quote ? 'explicit' : 'inferred',
+      action_items: (d.action_items || []).map((item) => ({
         title: item.task,
         owner: item.owner || 'Unassigned',
-        dueDate: item.due_date || date,
+        due_date: item.due_date || null,
         status:
           item.status === 'Completed'
             ? 'Completed'
             : item.status === 'In Progress'
             ? 'In progress'
             : 'To do',
-      }))
-    );
+      })),
+    }));
 
     const participants = Array.from(
       new Set(
@@ -249,44 +296,48 @@ export function MeetingsPage() {
       )
     ).filter(Boolean);
 
-    const saved = addMeetingWithAnalysis({
-      title,
-      date,
-      participants,
-      transcript,
-      summary: analysisResult.meeting_summary,
-      decisions: mappedDecisions,
-      actions: mappedActions,
-    });
+    setIsSaving(true);
+    try {
+      const saved = await addMeetingWithAnalysis({
+        title,
+        date,
+        participants,
+        transcript,
+        summary: analysisResult.meeting_summary,
+        decisions: mappedDecisions,
+        idempotencyKey: saveKey || crypto.randomUUID(),
+      });
 
-    toast({
-      title: 'Meeting saved locally',
-      description: `Stored "${saved.meeting.title}" with ${mappedDecisions.length} decision(s) in your browser workspace.`,
-    });
+      toast({
+        title: 'Meeting saved',
+        description: `Stored "${saved.meeting.title}" with ${mappedDecisions.length} decision(s).`,
+      });
 
-    setTitle('');
-    setTranscript('');
-    setFileName('');
-    setAnalysisResult(null);
-    setSelectedMeetingId(saved.meeting.id);
-    setMode('detail');
-    clearParams();
+      setTitle('');
+      setTranscript('');
+      setFileName('');
+      setAnalysisResult(null);
+      setSaveKey('');
+      setSelectedMeetingId(saved.meeting.id);
+      setMode('detail');
+      clearParams();
+    } catch (error) {
+      toast({ title: 'Meeting could not be saved', description: error.message, variant: 'error' });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // --- LOADING STATE ---
   if (mode === 'analyzing') {
     return (
-      <div className="mx-auto max-w-3xl space-y-6 py-4" aria-live="polite" aria-busy="true">
+      <div className="mx-auto max-w-3xl space-y-5 py-4" aria-live="polite" aria-busy="true">
         <div>
           <p className="text-xs font-medium text-accent">Analyzing with Gemini...</p>
-          <h2 className="mt-1 text-xl font-semibold text-ink">
-            Extracting evidence-backed decisions
-          </h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Reviewing your transcript for actual agreements, reasoning, exact source quotes, owners, deadlines, and action items.
-          </p>
+          <h2 className="mt-1 text-xl font-semibold text-ink">Finding decisions and actions</h2>
         </div>
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-6">
+        <AnalysisSteps current={3} />
+        <div className="space-y-4 border border-line bg-surface p-5">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-5/6" />
@@ -305,7 +356,8 @@ export function MeetingsPage() {
     const decisionList = analysisResult.decisions || [];
 
     return (
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-4xl space-y-5">
+        <AnalysisSteps current={4} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <button
@@ -320,7 +372,7 @@ export function MeetingsPage() {
               {title}
             </h2>
             <p className="mt-1 text-xs text-ink-muted">
-              {formatDate(date)} · Structured analysis from Gemini
+              {formatDate(date)} · Gemini analysis
             </p>
           </div>
 
@@ -329,14 +381,14 @@ export function MeetingsPage() {
               <RotateCcw className="h-3.5 w-3.5" />
               Edit & re-analyze
             </Button>
-            <Button size="sm" onClick={handleSaveToWorkspace}>
-              Save to workspace
+            <Button size="sm" onClick={handleSaveToWorkspace} loading={isSaving}>
+              Save meeting
             </Button>
           </div>
         </div>
 
         {/* Meeting Summary */}
-        <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+        <section className="border border-line bg-surface p-4 sm:p-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
             Meeting Summary
           </p>
@@ -346,14 +398,12 @@ export function MeetingsPage() {
         </section>
 
         {/* Extracted Decisions */}
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-ink">
               Extracted Decisions ({decisionList.length})
             </h3>
-            <span className="text-xs text-ink-muted">
-              Exact quotes verified against original transcript
-            </span>
+            <span className="text-xs text-ink-muted">Review before saving</span>
           </div>
 
           {decisionList.length === 0 ? (
@@ -372,7 +422,7 @@ export function MeetingsPage() {
               {decisionList.map((decision, index) => (
                 <article
                   key={`${decision.title}-${index}`}
-                  className="space-y-4 rounded-xl border border-line bg-surface p-5 sm:p-6"
+                  className="space-y-4 border border-line bg-surface p-4 sm:p-5"
                 >
                   {/* Title & Status */}
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -407,10 +457,10 @@ export function MeetingsPage() {
                   <div className="space-y-1.5">
                     <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
                       <Quote className="h-3.5 w-3.5 text-accent" />
-                      Original source quotation
+                      Transcript quote
                     </p>
                     {decision.source_quote ? (
-                      <blockquote className="rounded-lg border border-line bg-surface-subtle/60 border-l-2 border-l-accent px-4 py-3 text-sm leading-relaxed text-ink">
+                      <blockquote className="border border-line border-l-2 border-l-accent bg-surface-subtle/60 px-3 py-2.5 text-sm leading-relaxed text-ink">
                         “{decision.source_quote}”
                       </blockquote>
                     ) : (
@@ -455,7 +505,7 @@ export function MeetingsPage() {
                         No action items recorded for this decision.
                       </p>
                     ) : (
-                      <div className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+                      <div className="divide-y divide-line overflow-hidden border border-line">
                         {decision.action_items.map((item, idx) => (
                           <div
                             key={`${item.task}-${idx}`}
@@ -509,18 +559,17 @@ export function MeetingsPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to meetings
           </button>
-          <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink">
-            Analyze a meeting
+          <h2 className="text-2xl font-semibold tracking-[-0.035em] text-ink">
+            New meeting
           </h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Paste a meeting transcript to extract a factual summary, finalized decisions, exact quotations, and action items.
-          </p>
+          <p className="mt-1 text-sm text-ink-secondary">Add meeting details and a transcript.</p>
         </div>
 
+        <AnalysisSteps current={2} />
         <form
           onSubmit={handleAnalyze}
           noValidate
-          className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-7"
+          className="space-y-5 border border-line bg-surface p-4 sm:p-6"
         >
           {formError && (
             <div
@@ -547,7 +596,7 @@ export function MeetingsPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={isAnalyzing}
                 placeholder="e.g., Product Planning Meeting"
-                className="h-10 w-full rounded-lg border border-line bg-canvas/50 px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none disabled:opacity-60"
+                className="h-10 w-full rounded-md border border-line bg-canvas/50 px-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none disabled:opacity-60"
               />
             </div>
 
@@ -561,7 +610,7 @@ export function MeetingsPage() {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 disabled={isAnalyzing}
-                className="h-10 w-full rounded-lg border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none disabled:opacity-60"
+                className="h-10 w-full rounded-md border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none disabled:opacity-60"
               />
             </div>
           </div>
@@ -598,14 +647,12 @@ export function MeetingsPage() {
               onChange={(e) => setTranscript(e.target.value)}
               disabled={isAnalyzing}
               placeholder={`Paste your meeting transcript here...\n\nExample:\nRitika: Let's prioritize the website redesign first because the current experience needs improvement.\nArjun: Agreed, I'll handle the analytics migration later.`}
-              className="w-full rounded-lg border border-line bg-canvas/50 p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none disabled:opacity-60"
+              className="min-h-64 w-full resize-y rounded-md border border-line bg-canvas/50 p-3.5 font-mono text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none disabled:opacity-60"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <p className="text-xs text-ink-muted">
-              Sent securely to the local backend for Gemini analysis. API credentials never touch the browser.
-            </p>
+            <p className="text-xs text-ink-muted">Transcript sent to the configured backend for analysis.</p>
             <div className="flex items-center gap-2.5">
               <Button
                 variant="secondary"
@@ -619,7 +666,7 @@ export function MeetingsPage() {
               </Button>
               <Button type="submit" loading={isAnalyzing} disabled={isAnalyzing}>
                 <Sparkles className="h-4 w-4" />
-                {isAnalyzing ? 'Analyzing...' : 'Analyze Meeting'}
+                {isAnalyzing ? 'Analyzing...' : 'Analyze transcript'}
               </Button>
             </div>
           </div>
@@ -667,7 +714,7 @@ export function MeetingsPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
             <h3 className="text-sm font-semibold text-ink">Transcript</h3>
-            <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+            <div className="border border-line bg-surface p-4 sm:p-5">
               <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-ink-secondary">
                 {selectedMeeting.transcript}
               </pre>
@@ -685,7 +732,7 @@ export function MeetingsPage() {
                 description="No decisions from this meeting have been saved yet."
               />
             ) : (
-              <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="divide-y divide-line overflow-hidden border-y border-line bg-surface">
                 {relatedDecisions.map((d) => (
                   <button
                     key={d.id}
@@ -716,13 +763,11 @@ export function MeetingsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink">Meetings</h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Your conversations, organized and searchable.
-          </p>
+          <p className="mt-1 text-sm text-ink-secondary">Search meeting notes and transcripts.</p>
         </div>
         <Button onClick={() => setMode('new')}>
           <Plus className="h-4 w-4" />
-          Add Meeting
+          Add meeting
         </Button>
       </div>
 
@@ -731,14 +776,14 @@ export function MeetingsPage() {
         <SearchBar
           value={query}
           onChange={setQuery}
-          placeholder="Search meetings or participants..."
+          placeholder="Search meetings or people"
           className="flex-1"
         />
         <select
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
           aria-label="Filter meetings by date"
-          className="h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none sm:w-44"
+          className="h-9 rounded-md border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none sm:w-44"
         >
           <option value="all">All dates</option>
           <option value="7d">Last 7 days</option>
@@ -755,7 +800,7 @@ export function MeetingsPage() {
           action={<Button onClick={() => setMode('new')}>Add Meeting</Button>}
         />
       ) : (
-        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="divide-y divide-line overflow-hidden border-y border-line bg-surface">
           {filteredMeetings.map((m) => {
             const count = decisions.filter((d) => d.meetingId === m.id).length;
             return (

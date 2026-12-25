@@ -7,7 +7,6 @@ import {
   CheckSquare,
   GitCommitHorizontal,
   Quote,
-  Check,
   Clock,
 } from 'lucide-react';
 import { SourceBadge, StatusBadge } from '../ui/StatusBadge';
@@ -19,11 +18,11 @@ const reveal = {
   transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
 };
 
-function FeatureRow({ eyebrow, title, description, points, preview, reverse = false, icon: Icon }) {
+function FeatureRow({ eyebrow, title, description, preview, reverse = false, icon: Icon }) {
   return (
     <motion.div
       {...reveal}
-      className={`grid items-center gap-10 lg:grid-cols-12 lg:gap-14 ${
+      className={`grid items-center gap-8 lg:grid-cols-12 lg:gap-12 ${
         reverse ? 'lg:[&>*:first-child]:order-2' : ''
       }`}
     >
@@ -32,18 +31,10 @@ function FeatureRow({ eyebrow, title, description, points, preview, reverse = fa
           <Icon className="h-4 w-4" strokeWidth={1.75} />
           <span>{eyebrow}</span>
         </div>
-        <h3 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[28px]">
+        <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-ink sm:text-2xl">
           {title}
         </h3>
-        <p className="mt-3 text-[15px] leading-relaxed text-ink-secondary">{description}</p>
-        <ul className="mt-5 space-y-2">
-          {points.map((pt) => (
-            <li key={pt} className="flex items-start gap-2.5 text-sm text-ink-secondary">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" strokeWidth={2} />
-              <span>{pt}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{description}</p>
       </div>
 
       <div className="lg:col-span-7">{preview}</div>
@@ -53,18 +44,14 @@ function FeatureRow({ eyebrow, title, description, points, preview, reverse = fa
 
 export function FeatureShowcase() {
   return (
-    <div className="space-y-20 sm:space-y-24">
+    <div className="space-y-16 sm:space-y-20">
       <FeatureRow
         icon={FileText}
         eyebrow="Meeting Manager"
-        title="Capture transcripts. Review before saving."
-        description="Paste notes or upload a TXT transcript. DecisionTrace drafts candidate decisions, reasoning, and owners—while keeping your team in control before anything becomes official."
-        points={[
-          'Upload plain-text transcripts or paste directly',
-          'Edit every extracted decision, quote, and owner before publishing',
-        ]}
+        title="Turn transcripts into drafts."
+        description="Paste or upload a transcript, then review decisions and owners before saving."
         preview={
-          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-subtle">
+          <div className="overflow-hidden border border-line bg-surface">
             <div className="flex items-center justify-between border-b border-line bg-surface-subtle/60 px-4 py-2.5 text-xs">
               <span className="font-medium text-ink">Draft extraction review</span>
               <span className="text-ink-muted">2 decisions · 2 actions</span>
@@ -80,7 +67,7 @@ export function FeatureShowcase() {
                   </p>
                 </div>
                 <span className="rounded border border-accent/25 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
-                  Editable draft
+                  Draft
                 </span>
               </div>
               <div className="flex items-start justify-between gap-4 p-4">
@@ -89,7 +76,7 @@ export function FeatureShowcase() {
                     Cap Starter workspace at 15 meetings / month
                   </p>
                   <p className="mt-1 text-xs text-ink-secondary">
-                    Assigned to Elena Brooks · Editable before publish
+                    Assigned to Elena Brooks
                   </p>
                 </div>
                 <StatusBadge status="Proposed" />
@@ -103,14 +90,10 @@ export function FeatureShowcase() {
         reverse
         icon={BookOpen}
         eyebrow="Decision Library"
-        title="A quiet, permanent record of every choice."
-        description="Browse past decisions as a clean, searchable list instead of digging through endless chat threads or stale slide decks."
-        points={[
-          'Filter by approval status, meeting, and date',
-          'Inspect reasoning, alternatives considered, and version history',
-        ]}
+        title="Find the decision, not the thread."
+        description="Search decisions by rationale, status, and meeting evidence."
         preview={
-          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-subtle">
+          <div className="overflow-hidden border border-line bg-surface">
             <div className="divide-y divide-line">
               {[
                 {
@@ -153,14 +136,10 @@ export function FeatureShowcase() {
       <FeatureRow
         icon={MessageSquareQuote}
         eyebrow="Why We Decided"
-        title="Ask a question. See the exact evidence."
-        description="Query your team's memory in plain language and get answers that clearly separate verbatim quotes, AI inferences, and missing context."
-        points={[
-          'Visual distinction between explicit quotes and inferred summaries',
-          'Honest response when reasoning was never recorded',
-        ]}
+        title="Trace the why to its source."
+        description="Ask in plain language and trace answers to transcript evidence."
         preview={
-          <div className="rounded-xl border border-line bg-surface p-5 shadow-subtle">
+          <div className="border border-line bg-surface p-4">
             <div className="rounded-lg border border-line bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
               Why did we choose PostgreSQL?
             </div>
@@ -196,14 +175,10 @@ export function FeatureShowcase() {
         reverse
         icon={CheckSquare}
         eyebrow="Action Tracker"
-        title="Clear ownership linked to context."
-        description="Every follow-up stays attached to the decision and meeting that created it, so no one loses track of what needs to ship or why."
-        points={[
-          'Update task status and owners in one click',
-          'Jump straight from any action back to the originating decision',
-        ]}
+        title="Keep follow-ups moving."
+        description="Track owners and status with a link back to each decision."
         preview={
-          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-subtle">
+          <div className="overflow-hidden border border-line bg-surface">
             <div className="grid grid-cols-12 border-b border-line bg-surface-subtle/60 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.04em] text-ink-muted">
               <span className="col-span-6">Task</span>
               <span className="col-span-3">Owner</span>
@@ -243,14 +218,10 @@ export function FeatureShowcase() {
       <FeatureRow
         icon={GitCommitHorizontal}
         eyebrow="Decision Timeline"
-        title="See how thinking evolved over time."
-        description="Track when decisions were proposed, approved, revised, or superseded across your team's history."
-        points={[
-          'Chronological log with dates and decision owners',
-          'Spot superseded proposals before acting on outdated context',
-        ]}
+        title="See how a decision changed."
+        description="Follow proposals through approval, revision, and replacement."
         preview={
-          <div className="rounded-xl border border-line bg-surface p-5 shadow-subtle">
+          <div className="border border-line bg-surface p-4">
             <div className="relative space-y-5 pl-6">
               <div className="absolute bottom-2 left-[7px] top-2 w-px bg-line" />
               {[

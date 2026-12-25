@@ -7,13 +7,67 @@ import {
   BookOpen,
   CheckSquare,
   ArrowUpRight,
-  MessageSquareQuote,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { firstName, formatShortDate, getGreeting } from '../utils/formatters';
+
+function DashboardSection({ title, to, items, emptyText, emptyTo, emptyAction }) {
+  return (
+    <section aria-label={title} className="min-w-0">
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
+        <Link
+          to={to}
+          className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary transition-colors hover:text-accent"
+        >
+          View all
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+      <div className="divide-y divide-line border-y border-line">
+        {items.length === 0 ? (
+          <div className="py-5">
+            <p className="text-sm text-ink-secondary">{emptyText}</p>
+            {emptyAction && (
+              <Link
+                to={emptyTo}
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover"
+              >
+                {emptyAction}
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        ) : (
+          items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.id}
+                to={item.to}
+                className="group flex min-w-0 items-center gap-3 py-3 transition-colors hover:bg-surface-hover/60"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-surface-subtle text-ink-secondary group-hover:text-accent">
+                  <Icon className="h-4 w-4" strokeWidth={1.7} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-ink">{item.title}</span>
+                  <span className="block truncate text-xs text-ink-muted">
+                    {item.kind} · {item.meta}
+                  </span>
+                </span>
+                {item.status && <StatusBadge status={item.status} />}
+              </Link>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}
 
 export function DashboardOverview() {
   const { user } = useAuth();
@@ -25,31 +79,93 @@ export function DashboardOverview() {
     [actions]
   );
 
-  const activityItems = useMemo(() => {
-    const meetingEntries = meetings.slice(0, 3).map((m) => ({
-      id: `m-${m.id}`,
-      kind: 'Meeting',
-      icon: FileText,
-      title: m.title,
-      date: m.date,
-      status: m.status,
-      actionLabel: 'Open meeting',
-      to: `/app/meetings?meeting=${encodeURIComponent(m.id)}`,
-    }));
+  const recentMeetings = useMemo(
+    () =>
+      [...meetings]
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .slice(0, 3)
+        .map((m) => ({
+          id: m.id,
+          kind: 'Meeting',
+          icon: FileText,
+          title: m.title,
+          meta: formatShortDate(m.date),
+          status: m.status,
+          to: `/app/meetings?meeting=${encodeURIComponent(m.id)}`,
+        })),
+    [meetings]
+  );
 
-    const decisionEntries = decisions.slice(0, 4).map((d) => ({
-      id: `d-${d.id}`,
-      kind: 'Decision',
-      icon: BookOpen,
-      title: d.title,
-      date: d.date,
-      status: d.status,
-      actionLabel: 'View evidence',
-      to: `/app/decisions/${d.id}`,
-    }));
+  const importantDecisions = useMemo(
+    () =>
+      [...decisions]
+        .sort((a, b) => {
+          const importance = Number(b.status === 'Approved') - Number(a.status === 'Approved');
+          return importance || (b.date || '').localeCompare(a.date || '');
+        })
+        .slice(0, 3)
+        .map((d) => ({
+          id: d.id,
+          kind: 'Decision',
+          icon: BookOpen,
+          title: d.title,
+          meta: formatShortDate(d.date),
+          status: d.status,
+          to: `/app/decisions/${d.id}`,
+        })),
+    [decisions]
+  );
+
+  const pendingActions = useMemo(
+    () =>
+      actions
+        .filter((a) => a.status !== 'Completed')
+        .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))
+        .slice(0, 3)
+        .map((a) => ({
+          id: a.id,
+          kind: 'Action',
+          icon: CheckSquare,
+          title: a.title,
+          meta: a.dueDate ? `Due ${formatShortDate(a.dueDate)}` : 'No due date',
+          status: a.status,
+          to: '/app/actions',
+        })),
+    [actions]
+  );
+
+  const activityItems = useMemo(() => {
+    const meetingEntries = [...meetings]
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+      .slice(0, 3)
+      .map((m) => ({
+        id: `m-${m.id}`,
+        kind: 'Meeting',
+        icon: FileText,
+        title: m.title,
+        date: m.date,
+        meta: formatShortDate(m.date),
+        status: m.status,
+        to: `/app/meetings?meeting=${encodeURIComponent(m.id)}`,
+      }));
+
+    const decisionEntries = [...decisions]
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+      .slice(0, 4)
+      .map((d) => ({
+        id: `d-${d.id}`,
+        kind: 'Decision',
+        icon: BookOpen,
+        title: d.title,
+        date: d.date,
+        meta: formatShortDate(d.date),
+        status: d.status,
+        to: `/app/decisions/${d.id}`,
+      }));
 
     const actionEntries = actions
       .filter((a) => a.status !== 'Completed')
+      .sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || ''))
       .slice(0, 2)
       .map((a) => ({
         id: `a-${a.id}`,
@@ -57,165 +173,109 @@ export function DashboardOverview() {
         icon: CheckSquare,
         title: a.title,
         date: a.dueDate,
+        meta: a.dueDate ? `Due ${formatShortDate(a.dueDate)}` : 'No due date',
         status: a.status,
-        actionLabel: 'Track task',
         to: '/app/actions',
       }));
 
     return [...decisionEntries, ...meetingEntries, ...actionEntries]
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-      .slice(0, 8);
+      .slice(0, 4);
   }, [meetings, decisions, actions]);
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-7">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[28px]">
+          <h2 className="text-2xl font-semibold tracking-[-0.035em] text-ink sm:text-[26px]">
             {getGreeting()}, {firstName(user?.name)}
           </h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Here&apos;s what&apos;s happening with your team&apos;s decisions.
-          </p>
         </div>
 
-        {/* Two clear quick actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="secondary" onClick={() => navigate('/app/decisions')}>
-            <Search className="h-4 w-4 text-ink-secondary" />
-            Find a decision
-          </Button>
-          <Button onClick={() => navigate('/app/meetings?new=1')}>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/app/decisions"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+          >
+            <Search className="h-3.5 w-3.5 text-ink-secondary" />
+            Search decisions
+          </Link>
+          <Button size="sm" onClick={() => navigate('/app/meetings?new=1')}>
             <Plus className="h-4 w-4" />
-            Add a meeting
+            Add meeting
           </Button>
         </div>
       </div>
 
-      {/* Compact inline statistics — intentionally not large cards */}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-y border-line py-4">
+      <div className="flex flex-wrap items-center gap-x-7 gap-y-3 border-y border-line py-3">
         <Link
           to="/app/meetings"
-          className="group flex items-baseline gap-2.5 transition-colors hover:text-accent"
+          className="group flex items-baseline gap-2 transition-colors hover:text-accent"
         >
           <span className="text-2xl font-semibold tabular-nums tracking-[-0.02em] text-ink group-hover:text-accent">
             {meetings.length}
           </span>
-          <span className="text-sm text-ink-secondary">Total meetings</span>
+          <span className="text-xs text-ink-secondary">Meetings</span>
         </Link>
 
         <span className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
 
         <Link
           to="/app/decisions"
-          className="group flex items-baseline gap-2.5 transition-colors hover:text-accent"
+          className="group flex items-baseline gap-2 transition-colors hover:text-accent"
         >
           <span className="text-2xl font-semibold tabular-nums tracking-[-0.02em] text-ink group-hover:text-accent">
             {decisions.length}
           </span>
-          <span className="text-sm text-ink-secondary">Decisions recorded</span>
+          <span className="text-xs text-ink-secondary">Decisions</span>
         </Link>
 
         <span className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
 
         <Link
           to="/app/actions"
-          className="group flex items-baseline gap-2.5 transition-colors hover:text-accent"
+          className="group flex items-baseline gap-2 transition-colors hover:text-accent"
         >
           <span className="text-2xl font-semibold tabular-nums tracking-[-0.02em] text-ink group-hover:text-accent">
             {openActionsCount}
           </span>
-          <span className="text-sm text-ink-secondary">Open action items</span>
+          <span className="text-xs text-ink-secondary">Open actions</span>
         </Link>
 
         {hasSampleData && (
-          <span className="ml-auto hidden rounded-md border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted md:inline-flex">
-            Viewing clearly labeled sample data · manage in Settings
+          <span className="ml-auto hidden text-[11px] font-medium text-ink-muted md:inline-flex">
+            Sample workspace
           </span>
         )}
       </div>
 
-      {/* Recent Activity */}
-      <section aria-labelledby="recent-activity-heading">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <h3 id="recent-activity-heading" className="text-sm font-semibold text-ink">
-            Recent activity
-          </h3>
-          <Link
-            to="/app/timeline"
-            className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary transition-colors hover:text-accent"
-          >
-            Full timeline
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
-          {activityItems.length === 0 ? (
-            <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-ink">No activity yet</p>
-              <p className="mt-1 text-sm text-ink-secondary">
-                Add your first meeting transcript to capture decisions and action items.
-              </p>
-              <div className="mt-4">
-                <Button onClick={() => navigate('/app/meetings?new=1')}>Add a meeting</Button>
-              </div>
-            </div>
-          ) : (
-            <div className="divide-y divide-line">
-              {activityItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(item.to)}
-                    className="group flex w-full flex-col gap-2 px-4 py-3.5 text-left transition-colors hover:bg-surface-hover/70 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-subtle text-ink-secondary transition-colors group-hover:border-accent/30 group-hover:text-accent">
-                        <Icon className="h-4 w-4" strokeWidth={1.7} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-ink">{item.title}</p>
-                        <p className="text-xs text-ink-muted">
-                          {item.kind} · {formatShortDate(item.date)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 pl-11 sm:justify-end sm:pl-0">
-                      <StatusBadge status={item.status} />
-                      <span className="hidden items-center gap-1 whitespace-nowrap text-xs font-medium text-ink-secondary transition-colors group-hover:text-accent md:inline-flex">
-                        {item.actionLabel}
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Subtle shortcut strip to Why We Decided */}
-      <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-line bg-surface-subtle/60 px-5 py-4 sm:flex-row sm:items-center">
-        <div className="flex items-start gap-3">
-          <MessageSquareQuote className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-          <div>
-            <p className="text-sm font-medium text-ink">Need to verify why something changed?</p>
-            <p className="text-xs text-ink-secondary">
-              Ask Why We Decided to get an answer linked to the original transcript quote.
-            </p>
-          </div>
-        </div>
-        <Link to="/app/why" className="shrink-0">
-          <Button variant="secondary" size="sm">
-            Ask a question
-          </Button>
-        </Link>
+      <div className="grid gap-x-10 gap-y-7 lg:grid-cols-2">
+        <DashboardSection
+          title="Recent meetings"
+          to="/app/meetings"
+          items={recentMeetings}
+          emptyText="No meetings yet"
+          emptyTo="/app/meetings?new=1"
+          emptyAction="Add a meeting"
+        />
+        <DashboardSection
+          title="Important decisions"
+          to="/app/decisions"
+          items={importantDecisions}
+          emptyText="No decisions recorded"
+        />
+        <DashboardSection
+          title="Pending actions"
+          to="/app/actions"
+          items={pendingActions}
+          emptyText="No pending actions"
+        />
+        <DashboardSection
+          title="Recent activity"
+          to="/app/timeline"
+          items={activityItems}
+          emptyText="Activity will appear here"
+        />
       </div>
     </div>
   );

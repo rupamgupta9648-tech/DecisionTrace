@@ -21,7 +21,7 @@ export function HeroProductPreview() {
       transition={{ duration: 0.55, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
       className="relative"
     >
-      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden border border-line bg-surface shadow-subtle">
         {/* Miniature app chrome */}
         <div className="flex items-center justify-between border-b border-line bg-surface-subtle/60 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs text-ink-secondary">
@@ -54,7 +54,7 @@ export function HeroProductPreview() {
               </span>
             </div>
             <p className="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
-              Chosen for strongly consistent decision-to-evidence joins, JSONB draft storage, and lower cluster overhead.
+              Chosen for relational consistency, JSONB flexibility, and lower operating costs.
             </p>
           </motion.div>
 
@@ -63,7 +63,7 @@ export function HeroProductPreview() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-lg border border-line bg-surface-subtle/75 p-3.5"
+            className="border border-line bg-surface-subtle/75 p-3"
           >
             <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
               <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
@@ -76,7 +76,7 @@ export function HeroProductPreview() {
               </span>
             </div>
             <p className="mt-2 border-l-2 border-accent/60 pl-3 text-[13px] leading-relaxed text-ink">
-              “Agreed — we are choosing PostgreSQL 16 with JSONB and pgvector. MongoDB and DynamoDB were ruled out for now.”
+              “Agreed — PostgreSQL 16 with JSONB and pgvector. MongoDB and DynamoDB are out for now.”
             </p>
             <p className="mt-2 text-[11.5px] font-medium text-ink-secondary">Ananya Rao · Head of Product</p>
           </motion.div>
@@ -86,7 +86,7 @@ export function HeroProductPreview() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.68, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3.5 py-2.5"
+            className="flex flex-wrap items-center justify-between gap-2 border border-line px-3.5 py-2.5"
           >
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />

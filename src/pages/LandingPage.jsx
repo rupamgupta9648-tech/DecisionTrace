@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Mic, Sparkles, Search, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Mic, Sparkles, Search, X } from 'lucide-react';
 import { Navbar } from '../components/layout/Navbar';
 import { Button } from '../components/ui/Button';
 import { Logo } from '../components/ui/Logo';
@@ -31,6 +31,22 @@ const workflowSteps = [
 
 export function LandingPage() {
   const [infoModal, setInfoModal] = useState(null);
+  const closeButtonRef = useRef(null);
+  const modalTriggerRef = useRef(null);
+
+  useEffect(() => {
+    if (infoModal) closeButtonRef.current?.focus();
+  }, [infoModal]);
+
+  const openInfoModal = (event, type) => {
+    modalTriggerRef.current = event.currentTarget;
+    setInfoModal(type);
+  };
+
+  const closeInfoModal = () => {
+    setInfoModal(null);
+    modalTriggerRef.current?.focus();
+  };
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -38,14 +54,14 @@ export function LandingPage() {
 
       <main>
         {/* Hero */}
-        <section className="mx-auto max-w-6xl px-5 pb-20 pt-14 sm:px-8 sm:pb-24 sm:pt-20 lg:pb-28 lg:pt-24">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-14">
+        <section className="mx-auto max-w-6xl px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="lg:col-span-6">
               <motion.p
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                className="text-[11.5px] font-medium uppercase tracking-[0.1em] text-accent"
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent"
               >
                 Meeting intelligence, made traceable
               </motion.p>
@@ -54,7 +70,7 @@ export function LandingPage() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-4 text-[38px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[48px] lg:text-[54px]"
+                className="mt-4 max-w-xl text-[36px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[44px] lg:text-[50px]"
               >
                 Every decision has a story.
                 <br />
@@ -65,9 +81,9 @@ export function LandingPage() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-5 max-w-[460px] text-[16px] leading-relaxed text-ink-secondary sm:text-[17px]"
+                className="mt-4 max-w-md text-[15px] leading-7 text-ink-secondary"
               >
-                Turn meeting conversations into searchable decisions, clear responsibilities and evidence you can trust.
+                Turn conversations into clear decisions, owners, and source evidence.
               </motion.p>
 
               <motion.div
@@ -76,16 +92,18 @@ export function LandingPage() {
                 transition={{ duration: 0.42, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className="mt-8 flex flex-wrap items-center gap-3"
               >
-                <Link to="/signup">
-                  <Button size="lg">
-                    Get started
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
+                <Link
+                  to="/signup"
+                  className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                >
+                  Get started
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
-                <a href="#how-it-works">
-                  <Button variant="secondary" size="lg">
-                    Explore how it works
-                  </Button>
+                <a
+                  href="#how-it-works"
+                  className="inline-flex h-10 items-center rounded-md border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-hover"
+                >
+                  See how it works
                 </a>
               </motion.div>
 
@@ -93,10 +111,10 @@ export function LandingPage() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.45, delay: 0.32 }}
-                className="mt-6 inline-flex items-center gap-2 text-xs text-ink-muted"
+                className="mt-5 inline-flex items-center gap-2 text-xs text-ink-muted"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-success" />
-                Your team&apos;s decisions. Connected to their original evidence.
+                <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                Built around original meeting evidence
               </motion.p>
             </div>
 
@@ -107,8 +125,8 @@ export function LandingPage() {
         </section>
 
         {/* Workflow */}
-        <section id="how-it-works" className="scroll-mt-20 border-t border-line bg-surface/60">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
+        <section id="how-it-works" className="scroll-mt-20 border-y border-line bg-surface/60">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -116,15 +134,15 @@ export function LandingPage() {
               transition={{ duration: 0.4 }}
               className="max-w-lg"
             >
-              <p className="text-[11.5px] font-medium uppercase tracking-[0.1em] text-accent">
-                How it works
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                The workflow
               </p>
-              <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[32px]">
-                From conversations to clarity.
+              <h2 className="mt-2 text-2xl font-semibold tracking-[-0.035em] text-ink sm:text-[30px]">
+                A decision, with its story.
               </h2>
             </motion.div>
 
-            <div className="mt-12 grid gap-10 border-t border-line pt-10 md:grid-cols-3 md:gap-12">
+            <div className="mt-9 grid gap-8 border-t border-line pt-8 md:grid-cols-3 md:gap-10">
               {workflowSteps.map((step, idx) => {
                 const Icon = step.icon;
                 return (
@@ -141,10 +159,10 @@ export function LandingPage() {
                       <span className="h-px w-6 bg-line-strong" aria-hidden="true" />
                       <Icon className="h-4 w-4 text-ink-secondary" strokeWidth={1.75} />
                     </div>
-                    <h3 className="mt-4 text-lg font-semibold tracking-[-0.015em] text-ink">
+                    <h3 className="mt-3 text-base font-semibold tracking-[-0.015em] text-ink">
                       {step.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                    <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
                       {step.description}
                     </p>
                   </motion.div>
@@ -156,19 +174,19 @@ export function LandingPage() {
 
         {/* Features */}
         <section id="features" className="scroll-mt-20 border-t border-line">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.4 }}
-              className="mb-16 max-w-xl sm:mb-20"
+              className="mb-12 max-w-xl sm:mb-14"
             >
-              <p className="text-[11.5px] font-medium uppercase tracking-[0.1em] text-accent">
-                Capabilities
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                Built for teams
               </p>
-              <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[34px]">
-                Built for calm, evidence-backed decisions.
+              <h2 className="mt-2 text-2xl font-semibold tracking-[-0.035em] text-ink sm:text-[30px]">
+                Keep every decision connected.
               </h2>
             </motion.div>
 
@@ -178,7 +196,7 @@ export function LandingPage() {
 
         {/* Final CTA */}
         <section className="border-t border-line bg-surface/60">
-          <div className="mx-auto max-w-6xl px-5 py-20 text-center sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-6xl px-5 py-16 text-center sm:px-8 sm:py-20">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -186,18 +204,19 @@ export function LandingPage() {
               transition={{ duration: 0.42 }}
               className="mx-auto max-w-xl"
             >
-              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-[38px]">
-                Keep the reasoning behind every decision.
+              <h2 className="text-2xl font-semibold tracking-[-0.04em] text-ink sm:text-[32px]">
+                Make the next decision with context.
               </h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-ink-secondary">
-                Remember what your team decided, understand why it was made, and keep follow-ups clearly owned.
+              <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                Decisions, evidence, and follow-through in one place.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <Link to="/signup">
-                  <Button size="lg">
-                    Start using DecisionTrace
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
+                <Link
+                  to="/signup"
+                  className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                >
+                  Create your workspace
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </motion.div>
@@ -207,7 +226,7 @@ export function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-line bg-canvas">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 py-10 sm:flex-row sm:items-center sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 px-5 py-8 sm:flex-row sm:items-center sm:px-8">
           <Link to="/">
             <Logo />
           </Link>
@@ -220,14 +239,14 @@ export function LandingPage() {
             </a>
             <button
               type="button"
-              onClick={() => setInfoModal('privacy')}
+              onClick={(event) => openInfoModal(event, 'privacy')}
               className="transition-colors hover:text-ink"
             >
               Privacy
             </button>
             <button
               type="button"
-              onClick={() => setInfoModal('about')}
+              onClick={(event) => openInfoModal(event, 'about')}
               className="transition-colors hover:text-ink"
             >
               About
@@ -244,8 +263,8 @@ export function LandingPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            onClick={() => setInfoModal(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
+            onClick={closeInfoModal}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/55 p-4 backdrop-blur-[1px]"
           >
             <motion.div
               role="dialog"
@@ -256,15 +275,33 @@ export function LandingPage() {
               exit={{ opacity: 0, y: 6, scale: 0.98 }}
               transition={{ duration: 0.18 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-popover"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  closeInfoModal();
+                  return;
+                }
+                if (e.key !== 'Tab') return;
+                const controls = e.currentTarget.querySelectorAll('button:not([disabled])');
+                const first = controls[0];
+                const last = controls[controls.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                  e.preventDefault();
+                  last?.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                  e.preventDefault();
+                  first?.focus();
+                }
+              }}
+              className="w-full max-w-md border border-line bg-surface p-6 shadow-popover"
             >
               <div className="flex items-start justify-between gap-4">
                 <h3 id="info-modal-title" className="text-base font-semibold text-ink">
                   {infoModal === 'privacy' ? 'Privacy & data handling' : 'About DecisionTrace'}
                 </h3>
                 <button
+                  ref={closeButtonRef}
                   type="button"
-                  onClick={() => setInfoModal(null)}
+                  onClick={closeInfoModal}
                   aria-label="Close dialog"
                   className="rounded-lg p-1 text-ink-muted hover:bg-surface-hover hover:text-ink"
                 >
@@ -273,11 +310,11 @@ export function LandingPage() {
               </div>
               <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
                 {infoModal === 'privacy'
-                  ? 'In this local preview, transcripts, decisions, theme preferences, and accounts are stored solely inside your browser storage. Nothing is transmitted to an external server or third-party AI service.'
-                  : 'DecisionTrace helps teams remember what they decided, understand why each decision was made, and keep follow-up responsibilities linked directly to original meeting evidence.'}
+                  ? 'Transcripts are sent to the configured backend and Gemini for analysis. Saved workspace records stay in this browser in the local preview.'
+                  : 'DecisionTrace keeps decisions connected to their meeting evidence and follow-up.'}
               </p>
               <div className="mt-5 flex justify-end">
-                <Button variant="secondary" size="sm" onClick={() => setInfoModal(null)}>
+                <Button variant="secondary" size="sm" onClick={closeInfoModal}>
                   Close
                 </Button>
               </div>

@@ -18,7 +18,7 @@ export function SearchBar({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`h-9 w-full rounded-lg border border-line bg-surface pl-9 pr-8 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none ${inputClassName}`}
+        className={`h-9 w-full rounded-md border border-line bg-surface pl-9 pr-8 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none ${inputClassName}`}
       />
       {value && (
         <button

@@ -11,13 +11,13 @@ const VARIANTS = {
   ghost:
     'bg-transparent text-ink-secondary border border-transparent hover:bg-surface-hover hover:text-ink',
   danger:
-    'bg-danger-soft text-danger border border-transparent hover:opacity-90',
+    'bg-danger-soft text-danger border border-transparent hover:opacity-85',
 };
 
 const SIZES = {
   sm: 'h-8 px-3 text-xs gap-1.5 rounded-md',
-  md: 'h-9 px-3.5 text-sm gap-2 rounded-lg',
-  lg: 'h-11 px-5 text-sm gap-2 rounded-lg',
+  md: 'h-9 px-3.5 text-sm gap-2 rounded-md',
+  lg: 'h-10 px-4 text-sm gap-2 rounded-md',
 };
 
 export const Button = React.forwardRef(function Button(
@@ -38,7 +38,7 @@ export const Button = React.forwardRef(function Button(
       ref={ref}
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center font-medium transition-all duration-150 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-55 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex items-center justify-center font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...props}
     >
       {loading && <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />}

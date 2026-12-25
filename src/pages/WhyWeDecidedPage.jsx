@@ -19,10 +19,9 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { formatDate } from '../utils/formatters';
 
 const SUGGESTED_QUESTIONS = [
-  'Why did we choose PostgreSQL?',
-  'What alternatives did we consider?',
-  'Who approved this decision?',
-  'Has the pricing decision changed?',
+  'Why PostgreSQL?',
+  'What alternatives?',
+  'Who approved it?',
 ];
 
 export function WhyWeDecidedPage() {
@@ -53,14 +52,14 @@ export function WhyWeDecidedPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-3xl space-y-7">
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[30px]">
+        <h2 className="text-2xl font-semibold tracking-[-0.035em] text-ink sm:text-[28px]">
           Why We Decided
         </h2>
-        <p className="mt-1.5 text-sm text-ink-secondary sm:text-[15px]">
-          Ask about a past decision. Get an answer backed by original meeting evidence.
+        <p className="mt-1 text-sm text-ink-secondary">
+          Search saved decisions and their meeting evidence.
         </p>
       </div>
 
@@ -72,9 +71,9 @@ export function WhyWeDecidedPage() {
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a question about your team's decisions..."
+              placeholder="Ask why a decision was made"
               aria-label="Ask a question about your team's decisions"
-              className="h-11 flex-1 rounded-lg border border-line bg-surface px-4 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none"
+              className="h-10 flex-1 rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none"
             />
             <Button type="submit" size="lg" loading={loading} className="shrink-0">
               Find answer
@@ -91,7 +90,7 @@ export function WhyWeDecidedPage() {
               key={q}
               type="button"
               onClick={() => runQuery(q)}
-              className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-accent/40 hover:bg-surface-hover hover:text-ink"
+              className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-accent/40 hover:bg-surface-hover hover:text-ink"
             >
               {q}
             </button>
@@ -117,7 +116,7 @@ export function WhyWeDecidedPage() {
 
       {/* Loading skeleton */}
       {loading && (
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-6">
+        <div className="space-y-4 border border-line bg-surface p-5">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-4/5" />
@@ -137,7 +136,7 @@ export function WhyWeDecidedPage() {
             className="space-y-5"
           >
             {!result.found ? (
-              <div className="rounded-xl border border-warning/30 bg-warning-soft/50 p-6">
+              <div className="border border-warning/30 bg-warning-soft/50 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
                     <AlertCircle className="h-4 w-4 text-warning" />
@@ -153,7 +152,7 @@ export function WhyWeDecidedPage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
+              <div className="space-y-5 border border-line bg-surface p-4 sm:p-5">
                 {/* 1. Explanation */}
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -175,7 +174,7 @@ export function WhyWeDecidedPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/app/decisions/${result.decision.id}`)}
-                    className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-subtle/50 px-4 py-3 text-left transition-colors hover:border-accent/40 hover:bg-surface-hover/70"
+                    className="group flex w-full flex-wrap items-center justify-between gap-3 border border-line bg-surface-subtle/50 px-3 py-2.5 text-left transition-colors hover:border-accent/40 hover:bg-surface-hover/70"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <BookOpen className="h-4 w-4 shrink-0 text-accent" />

@@ -20,7 +20,7 @@ export function StatusBadge({ status, className = '' }) {
   const style = STATUS_STYLES[status] || 'bg-surface-subtle text-ink-secondary border-line';
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium ${style} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium ${style} ${className}`}
     >
       {status}
     </span>
@@ -46,7 +46,7 @@ export function SourceBadge({ type = 'explicit', className = '' }) {
   const meta = SOURCE_META[type] || SOURCE_META.explicit;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium ${meta.className} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium ${meta.className} ${className}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
       {meta.label}

@@ -180,7 +180,7 @@ export const SAMPLE_DECISIONS = [
     id: 'dec-mandatory-review',
     title: 'Require human review before saving AI-extracted decisions',
     summary:
-      'Extracted decisions, reasons, and action items always open as editable drafts before entering the permanent Decision Library.',
+      'The team chose to review AI analysis before saving decisions to the library.',
     reasoning:
       'Prevents unverified AI interpretations from entering the system of record as established organizational facts, building user trust.',
     alternatives: [
@@ -425,7 +425,7 @@ export const SAMPLE_TIMELINE = [
     type: 'approved',
     date: '2026-12-17',
     title: 'Decision approved: Mandatory human review for AI drafts',
-    description: 'All extracted decisions open as editable drafts prior to library publication.',
+    description: 'Review AI analysis before saving decisions to the library.',
     decisionId: 'dec-mandatory-review',
     actor: 'Ananya Rao',
     isSample: true,

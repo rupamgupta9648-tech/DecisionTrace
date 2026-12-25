@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sun, Moon, Monitor, RotateCcw, Trash2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -13,51 +13,83 @@ export function SettingsPage() {
     workspaceName,
     preferences,
     hasSampleData,
+    hasLegacyData,
+    lastImport,
     updateWorkspaceName,
     updatePreferences,
     clearSampleData,
     loadSampleData,
+    downloadLegacyBackup,
+    importLegacyData,
   } = useWorkspace();
   const { toast } = useToast();
 
   const [name, setName] = useState(user?.name || '');
   const [role, setRole] = useState(user?.role || '');
   const [wsName, setWsName] = useState(workspaceName);
+  const [importing, setImporting] = useState(false);
 
-  const handleSaveProfile = (e) => {
+  useEffect(() => {
+    setName(user?.name || '');
+    setRole(user?.role || '');
+  }, [user?.name, user?.role]);
+
+  useEffect(() => {
+    setWsName(workspaceName);
+  }, [workspaceName]);
+
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    updateProfile({ name, role });
-    toast({ title: 'Profile updated' });
+    try {
+      await updateProfile({ name, role });
+      toast({ title: 'Profile updated' });
+    } catch (error) {
+      toast({ title: 'Profile update failed', description: error.message, variant: 'error' });
+    }
   };
 
-  const handleSaveWorkspace = (e) => {
+  const handleSaveWorkspace = async (e) => {
     e.preventDefault();
-    updateWorkspaceName(wsName);
-    toast({ title: 'Workspace settings saved' });
+    try {
+      await updateWorkspaceName(wsName);
+      toast({ title: 'Workspace settings saved' });
+    } catch (error) {
+      toast({ title: 'Workspace update failed', description: error.message, variant: 'error' });
+    }
+  };
+
+  const handleImportLegacy = async () => {
+    setImporting(true);
+    try {
+      const result = await importLegacyData();
+      toast({
+        title: result.already_imported ? 'Legacy data already imported' : 'Legacy data imported',
+        description: `${result.meetings || 0} meetings, ${result.decisions || 0} decisions, ${result.tasks || 0} tasks, ${result.timeline_events || 0} timeline events.`,
+      });
+    } catch (error) {
+      toast({ title: 'Import failed', description: error.message, variant: 'error' });
+    } finally {
+      setImporting(false);
+    }
   };
 
   const themeOptions = [
-    { value: 'light', label: 'Light', icon: Sun, desc: 'Warm editorial alabaster surface' },
-    { value: 'dark', label: 'Dark', icon: Moon, desc: 'Muted charcoal with soft lavender accent' },
-    { value: 'system', label: 'System', icon: Monitor, desc: 'Matches your operating system' },
+    { value: 'light', label: 'Light', icon: Sun, desc: 'Warm surfaces' },
+    { value: 'dark', label: 'Dark', icon: Moon, desc: 'Charcoal + lavender' },
+    { value: 'system', label: 'System', icon: Monitor, desc: 'Follow device' },
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink">Settings</h2>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Manage your profile, workspace, appearance, and review preferences.
-        </p>
+        <p className="mt-1 text-sm text-ink-secondary">Profile, workspace, and appearance.</p>
       </div>
 
       {/* Appearance */}
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <section className="space-y-4 border border-line bg-surface p-4 sm:p-5">
         <div>
           <h3 className="text-sm font-semibold text-ink">Appearance</h3>
-          <p className="mt-0.5 text-xs text-ink-secondary">
-            Your theme preference is saved and persists across page refreshes.
-          </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -67,11 +99,12 @@ export function SettingsPage() {
               <button
                 key={value}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => {
                   setPreference(value);
                   toast({ title: `Theme set to ${label}`, variant: 'info', duration: 2200 });
                 }}
-                className={`flex flex-col items-start rounded-lg border p-3.5 text-left transition-colors ${
+                className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-colors ${
                   selected
                     ? 'border-accent bg-accent-soft/60'
                     : 'border-line bg-canvas/50 hover:border-line-strong hover:bg-surface-hover/60'
@@ -90,12 +123,9 @@ export function SettingsPage() {
       </section>
 
       {/* Profile */}
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <section className="space-y-4 border border-line bg-surface p-4 sm:p-5">
         <div>
           <h3 className="text-sm font-semibold text-ink">Profile</h3>
-          <p className="mt-0.5 text-xs text-ink-secondary">
-            Update how your name and role appear across decisions and activity logs.
-          </p>
         </div>
 
         <form onSubmit={handleSaveProfile} className="space-y-4">
@@ -109,7 +139,7 @@ export function SettingsPage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-9 w-full rounded-lg border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="h-9 w-full rounded-md border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
               />
             </div>
             <div>
@@ -121,7 +151,7 @@ export function SettingsPage() {
                 type="text"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="h-9 w-full rounded-lg border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="h-9 w-full rounded-md border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
               />
             </div>
           </div>
@@ -134,12 +164,9 @@ export function SettingsPage() {
       </section>
 
       {/* Workspace */}
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <section className="space-y-4 border border-line bg-surface p-4 sm:p-5">
         <div>
           <h3 className="text-sm font-semibold text-ink">Workspace</h3>
-          <p className="mt-0.5 text-xs text-ink-secondary">
-            Local preview data is stored directly in your browser.
-          </p>
         </div>
 
         <form onSubmit={handleSaveWorkspace} className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -152,7 +179,7 @@ export function SettingsPage() {
               type="text"
               value={wsName}
               onChange={(e) => setWsName(e.target.value)}
-              className="h-9 w-full rounded-lg border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+              className="h-9 w-full rounded-md border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
             />
           </div>
           <Button type="submit" size="sm" className="h-9">
@@ -160,7 +187,7 @@ export function SettingsPage() {
           </Button>
         </form>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        {user?.isDemo && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <div>
             <p className="text-xs font-medium text-ink">Sample data</p>
             <p className="text-xs text-ink-muted">
@@ -196,11 +223,46 @@ export function SettingsPage() {
               </Button>
             )}
           </div>
-        </div>
+        </div>}
       </section>
 
+      {hasLegacyData && !user?.isDemo && (
+        <section className="space-y-4 border border-line bg-surface p-4 sm:p-5">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Legacy browser data</h3>
+            <p className="mt-1 text-xs text-ink-secondary">
+              Import previous local records without deleting the browser copy. Sample records are skipped.
+            </p>
+          </div>
+          {lastImport && (
+            <p className="text-xs text-ink-secondary" role="status">
+              Last import: {lastImport.meetings || 0} meetings, {lastImport.decisions || 0} decisions, {lastImport.tasks || 0} tasks, {lastImport.timeline_events || 0} timeline events.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                try {
+                  downloadLegacyBackup();
+                } catch (error) {
+                  toast({ title: 'Backup failed', description: error.message, variant: 'error' });
+                }
+              }}
+            >
+              Download backup
+            </Button>
+            <Button type="button" size="sm" onClick={handleImportLegacy} loading={importing}>
+              Import old records
+            </Button>
+          </div>
+        </section>
+      )}
+
       {/* Preferences */}
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <section className="space-y-4 border border-line bg-surface p-4 sm:p-5">
         <h3 className="text-sm font-semibold text-ink">Preferences</h3>
 
         <div className="divide-y divide-line">
@@ -208,7 +270,7 @@ export function SettingsPage() {
             <div>
               <p className="text-sm font-medium text-ink">Require review before saving</p>
               <p className="text-xs text-ink-secondary">
-                Always open AI-extracted drafts for human editing before publishing.
+                Review AI results before saving them to your workspace.
               </p>
             </div>
             <input
@@ -224,9 +286,7 @@ export function SettingsPage() {
           <label className="flex cursor-pointer items-center justify-between gap-4 py-3 last:pb-0">
             <div>
               <p className="text-sm font-medium text-ink">Show source confidence labels</p>
-              <p className="text-xs text-ink-secondary">
-                Display Explicitly stated / AI inference tags on decision detail headers.
-              </p>
+              <p className="text-xs text-ink-secondary">Show source type on decision details.</p>
             </div>
             <input
               type="checkbox"

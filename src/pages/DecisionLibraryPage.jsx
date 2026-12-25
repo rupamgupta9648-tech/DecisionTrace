@@ -47,9 +47,7 @@ export function DecisionLibraryPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink">Decision Library</h2>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Find what your team decided and why.
-        </p>
+        <p className="mt-1 text-sm text-ink-secondary">Search decisions, rationale, and sources.</p>
       </div>
 
       {/* Filters bar */}
@@ -57,7 +55,7 @@ export function DecisionLibraryPage() {
         <SearchBar
           value={query}
           onChange={setQuery}
-          placeholder="Search decisions, reasoning, or quotes..."
+          placeholder="Search decisions and evidence"
           className="flex-1"
         />
         <div className="grid grid-cols-3 gap-2 md:flex md:items-center">
@@ -65,7 +63,7 @@ export function DecisionLibraryPage() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filter by status"
-            className="h-9 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none sm:text-sm"
+            className="h-9 rounded-md border border-line bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none sm:text-sm"
           >
             <option value="all">All statuses</option>
             <option value="Approved">Approved</option>
@@ -78,7 +76,7 @@ export function DecisionLibraryPage() {
             value={meetingFilter}
             onChange={(e) => setMeetingFilter(e.target.value)}
             aria-label="Filter by meeting"
-            className="h-9 max-w-[180px] rounded-lg border border-line bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none sm:text-sm"
+            className="h-9 max-w-[180px] rounded-md border border-line bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none sm:text-sm"
           >
             <option value="all">All meetings</option>
             {meetings.map((m) => (
@@ -92,7 +90,7 @@ export function DecisionLibraryPage() {
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
             aria-label="Sort by date"
-            className="h-9 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none sm:text-sm"
+            className="h-9 rounded-md border border-line bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none sm:text-sm"
           >
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
@@ -108,13 +106,13 @@ export function DecisionLibraryPage() {
           description="Adjust your search or filters, or analyze a meeting transcript to record new decisions."
         />
       ) : (
-        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="divide-y divide-line overflow-hidden border-y border-line">
           {filtered.map((d) => (
             <button
               key={d.id}
               type="button"
               onClick={() => navigate(`/app/decisions/${d.id}`)}
-              className="group flex w-full flex-col gap-2.5 px-4 py-4 text-left transition-colors hover:bg-surface-hover/70 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:px-5"
+              className="group flex w-full flex-col gap-2.5 px-3 py-4 text-left transition-colors hover:bg-surface-hover/70 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:px-4"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">

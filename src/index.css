@@ -6,48 +6,50 @@
   :root {
     --bg-canvas: #F7F6F3;
     --bg-surface: #FFFFFF;
-    --bg-surface-subtle: #F2F0EC;
-    --bg-surface-hover: #EFECEF;
+    --bg-surface-subtle: #F3F1EE;
+    --bg-surface-hover: #EFEDF1;
     --text-primary: #24232A;
     --text-secondary: #5B5661;
-    --text-muted: #7C7582;
+    --text-muted: #6F6875;
     --accent: #76617D;
     --accent-hover: #635069;
     --accent-soft: #F1EDF3;
     --accent-ink: #FFFFFF;
     --border: #E9E5EA;
     --border-strong: #D6CFD8;
-    --success: #477B63;
+    --success: #3F7057;
     --success-soft: #ECF3EF;
-    --warning: #8C6A2E;
+    --warning: #805D21;
     --warning-soft: #F7F2E7;
-    --danger: #9B4B4E;
+    --danger: #914247;
     --danger-soft: #F8EEEF;
+    --overlay: #17161B;
     --shadow-subtle: 0 1px 2px rgba(36, 35, 42, 0.04);
-    --shadow-card: 0 1px 3px rgba(36, 35, 42, 0.05), 0 4px 16px rgba(36, 35, 42, 0.03);
-    --shadow-popover: 0 8px 30px rgba(36, 35, 42, 0.10), 0 1px 3px rgba(36, 35, 42, 0.06);
+    --shadow-card: 0 1px 3px rgba(36, 35, 42, 0.05), 0 8px 28px rgba(36, 35, 42, 0.04);
+    --shadow-popover: 0 12px 36px rgba(36, 35, 42, 0.12), 0 2px 6px rgba(36, 35, 42, 0.06);
   }
 
   .dark {
     --bg-canvas: #17161B;
     --bg-surface: #222027;
-    --bg-surface-subtle: #1D1B22;
-    --bg-surface-hover: #2A2730;
-    --text-primary: #F4F1F5;
-    --text-secondary: #B7AFBB;
-    --text-muted: #8E8694;
-    --accent: #B49ABC;
-    --accent-hover: #C4ACC9;
-    --accent-soft: #2E2833;
-    --accent-ink: #17161B;
-    --border: #39343E;
-    --border-strong: #4C4553;
-    --success: #82B69A;
-    --success-soft: #1F2E27;
-    --warning: #D1AE70;
-    --warning-soft: #2D271E;
-    --danger: #D88A8E;
-    --danger-soft: #312123;
+    --bg-surface-subtle: #2B2932;
+    --bg-surface-hover: #34313B;
+    --text-primary: #F5F3F7;
+    --text-secondary: #C0BAC8;
+    --text-muted: #A49DAC;
+    --accent: #B69AE8;
+    --accent-hover: #C6B2F0;
+    --accent-soft: #342D40;
+    --accent-ink: #211C2A;
+    --border: #3D3945;
+    --border-strong: #514B59;
+    --success: #75B895;
+    --success-soft: #22372D;
+    --warning: #E7BE75;
+    --warning-soft: #3A3020;
+    --danger: #F08B91;
+    --danger-soft: #3A2529;
+    --overlay: #08070A;
     --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.18);
     --shadow-popover: 0 12px 36px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.28);
@@ -58,6 +60,11 @@
     scroll-behavior: smooth;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -67,6 +74,23 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--text-primary);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  option {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
   }
 
   ::selection {

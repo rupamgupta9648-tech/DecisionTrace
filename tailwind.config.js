@@ -12,6 +12,7 @@ export default {
         surface: 'var(--bg-surface)',
         'surface-subtle': 'var(--bg-surface-subtle)',
         'surface-hover': 'var(--bg-surface-hover)',
+        overlay: 'var(--overlay)',
         ink: 'var(--text-primary)',
         'ink-secondary': 'var(--text-secondary)',
         'ink-muted': 'var(--text-muted)',

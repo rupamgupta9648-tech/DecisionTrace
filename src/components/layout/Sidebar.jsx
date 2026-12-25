@@ -43,7 +43,7 @@ export function SidebarContent({ collapsed = false, onToggleCollapse, onNavigate
     <div className="flex h-full flex-col bg-surface">
       {/* Header */}
       <div
-        className={`flex h-16 shrink-0 items-center border-b border-line ${
+        className={`flex h-14 shrink-0 items-center border-b border-line ${
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
@@ -108,11 +108,11 @@ export function SidebarContent({ collapsed = false, onToggleCollapse, onNavigate
             onClick={onNavigate}
             title={collapsed ? label : undefined}
             className={({ isActive }) =>
-              `group flex items-center rounded-lg text-[13.5px] font-medium transition-colors duration-150 ${
+              `group relative flex items-center rounded-md text-[13px] font-medium transition-colors duration-150 ${
                 collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2'
               } ${
                 isActive
-                  ? 'bg-accent-soft text-accent'
+                  ? 'bg-accent-soft text-accent before:absolute before:bottom-2 before:left-0 before:top-2 before:w-0.5 before:rounded-full before:bg-accent'
                   : 'text-ink-secondary hover:bg-surface-hover hover:text-ink'
               }`
             }
@@ -138,7 +138,7 @@ export function SidebarContent({ collapsed = false, onToggleCollapse, onNavigate
           }`}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft text-xs font-semibold text-accent">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-accent-soft text-xs font-semibold text-accent">
               {getInitials(user?.name)}
             </span>
             {!collapsed && (

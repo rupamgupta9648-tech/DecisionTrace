@@ -46,16 +46,20 @@ export function DecisionDetailPage() {
     actions.find((a) => a.decisionId === decision.id) ||
     null;
 
-  const handleStatusChange = (nextStatus) => {
-    updateDecisionStatus(decision.id, nextStatus, user?.name || 'Workspace member');
-    toast({
-      title: 'Decision status updated',
-      description: `Marked "${decision.title}" as ${nextStatus}.`,
-    });
+  const handleStatusChange = async (nextStatus) => {
+    try {
+      await updateDecisionStatus(decision.id, nextStatus, user?.name || 'Workspace member');
+      toast({
+        title: 'Decision status updated',
+        description: `Marked "${decision.title}" as ${nextStatus}.`,
+      });
+    } catch (error) {
+      toast({ title: 'Decision update failed', description: error.message, variant: 'error' });
+    }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <button
           type="button"
@@ -68,7 +72,7 @@ export function DecisionDetailPage() {
 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[28px]">
+            <h2             className="text-2xl font-semibold tracking-[-0.035em] text-ink sm:text-[26px]">
               {decision.title}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{decision.summary}</p>
@@ -83,7 +87,7 @@ export function DecisionDetailPage() {
       </div>
 
       {/* Two-column desktop layout, single-column mobile */}
-      <div className="grid gap-8 lg:grid-cols-12">
+      <div className="grid gap-7 lg:grid-cols-12">
         {/* Main Column */}
         <div className="space-y-7 lg:col-span-8">
           <section className="space-y-2">
@@ -95,7 +99,7 @@ export function DecisionDetailPage() {
 
           <section className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
-              Original supporting evidence
+              Transcript evidence
             </h3>
             <EvidenceViewer
               quote={decision.evidenceQuote}
@@ -131,7 +135,7 @@ export function DecisionDetailPage() {
               Alternatives considered
             </h3>
             {decision.alternatives?.length > 0 ? (
-              <ul className="space-y-2 rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed text-ink-secondary">
+              <ul className="space-y-2 border border-line bg-surface p-4 text-sm leading-relaxed text-ink-secondary">
                 {decision.alternatives.map((alt, i) => (
                   <li key={i} className="flex gap-2.5">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70" />
@@ -147,7 +151,7 @@ export function DecisionDetailPage() {
 
         {/* Metadata Column */}
         <aside className="space-y-6 lg:col-span-4">
-          <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
+          <div className="space-y-4 border border-line bg-surface p-4">
             <div>
               <label
                 htmlFor="decision-status-select"
@@ -159,7 +163,7 @@ export function DecisionDetailPage() {
                 id="decision-status-select"
                 value={decision.status}
                 onChange={(e) => handleStatusChange(e.target.value)}
-                className="h-9 w-full rounded-lg border border-line bg-canvas/60 px-3 text-sm font-medium text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="h-9 w-full rounded-md border border-line bg-canvas/60 px-3 text-sm font-medium text-ink focus:border-accent focus:bg-surface focus:outline-none"
               >
                 <option value="Proposed">Proposed</option>
                 <option value="Approved">Approved</option>
@@ -208,7 +212,7 @@ export function DecisionDetailPage() {
                 </p>
                 <Link
                   to="/app/actions"
-                  className="block rounded-lg border border-line bg-surface-subtle/60 p-3 transition-colors hover:border-accent/40"
+                  className="block border border-line bg-surface-subtle/60 p-3 transition-colors hover:border-accent/40"
                 >
                   <p className="text-xs font-medium text-ink">{relatedTask.title}</p>
                   <div className="mt-2 flex items-center justify-between gap-2">
@@ -221,7 +225,7 @@ export function DecisionDetailPage() {
           </div>
 
           {/* Version history */}
-          <div className="rounded-xl border border-line bg-surface p-5">
+          <div className="border border-line bg-surface p-4">
             <h3 className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
               <History className="h-3.5 w-3.5" />
               Version history

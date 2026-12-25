@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   SAMPLE_WORKSPACE_NAME,
   SAMPLE_MEETINGS,
@@ -6,11 +6,56 @@ import {
   SAMPLE_ACTIONS,
   SAMPLE_TIMELINE,
 } from '../data/sampleData';
+import { apiRequest } from '../lib/api';
+import { useAuth } from './AuthContext';
 
 const WorkspaceContext = createContext(null);
-const STORE_KEY = 'dt_workspace_v1';
+const LEGACY_STORE_KEY = 'dt_workspace_v1';
+const PREFERENCES_KEY = 'dt_workspace_preferences_v1';
+const IMPORT_KEY = 'dt_legacy_import_id_v1';
 
-function createInitialState() {
+const DEFAULT_PREFERENCES = {
+  requireReviewBeforeSave: true,
+  showConfidenceLabels: true,
+  compactLists: false,
+};
+
+function readPreferences() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || 'null');
+    return stored && typeof stored === 'object'
+      ? { ...DEFAULT_PREFERENCES, ...stored }
+      : DEFAULT_PREFERENCES;
+  } catch {
+    return DEFAULT_PREFERENCES;
+  }
+}
+
+function readLegacyWorkspace() {
+  try {
+    const workspace = JSON.parse(localStorage.getItem(LEGACY_STORE_KEY) || 'null');
+    if (!workspace || !Array.isArray(workspace.meetings) || !Array.isArray(workspace.decisions)) {
+      return null;
+    }
+    return workspace;
+  } catch {
+    return null;
+  }
+}
+
+function emptyWorkspace(preferences = readPreferences()) {
+  return {
+    workspaceName: 'My Workspace',
+    hasSampleData: false,
+    meetings: [],
+    decisions: [],
+    actions: [],
+    timeline: [],
+    preferences,
+  };
+}
+
+function sampleWorkspace(preferences = readPreferences()) {
   return {
     workspaceName: SAMPLE_WORKSPACE_NAME,
     hasSampleData: true,
@@ -18,232 +63,353 @@ function createInitialState() {
     decisions: SAMPLE_DECISIONS,
     actions: SAMPLE_ACTIONS,
     timeline: SAMPLE_TIMELINE,
-    preferences: {
-      requireReviewBeforeSave: true,
-      showConfidenceLabels: true,
-      compactLists: false,
-    },
+    preferences,
   };
 }
 
-function loadWorkspace() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.meetings) && Array.isArray(parsed.decisions)) {
-        return parsed;
-      }
-    }
-  } catch {
-    // ignore corrupted cache
-  }
-  return createInitialState();
+function makeSampleMeeting({ title, date, participants, transcript, summary, decisions, actions }) {
+  const meetingId = `mtg-${crypto.randomUUID()}`;
+  const meeting = {
+    id: meetingId,
+    title: title.trim(),
+    date,
+    duration: '',
+    participants: participants.filter(Boolean),
+    status: 'Reviewed',
+    summary: summary?.trim() || '',
+    transcript,
+    isSample: false,
+  };
+  const savedDecisions = decisions.map((decision, index) => ({
+    ...decision,
+    id: `dec-${meetingId}-${index}`,
+    meetingId,
+    meetingTitle: meeting.title,
+    date: meeting.date,
+    versions: [{
+      version: 'v1.0',
+      date: meeting.date,
+      author: decision.owner || 'Workspace Member',
+      note: `Recorded after review of "${meeting.title}".`,
+      status: decision.status,
+    }],
+    isSample: false,
+  }));
+  const savedActions = actions.map((action, index) => ({
+    ...action,
+    id: `act-${meetingId}-${index}`,
+    meetingId,
+    meetingTitle: meeting.title,
+    decisionId: savedDecisions[action.decisionIndex || 0]?.id || null,
+    isSample: false,
+  }));
+  const timeline = savedDecisions.map((decision, index) => ({
+    id: `tl-${meetingId}-${index}`,
+    type: decision.status === 'Approved' ? 'approved' : 'created',
+    date: meeting.date,
+    title: `Decision ${decision.status.toLowerCase()}: ${decision.title}`,
+    description: `Reviewed and saved from "${meeting.title}".`,
+    decisionId: decision.id,
+    actor: decision.owner,
+    isSample: false,
+  }));
+  return { meeting, decisions: savedDecisions, actions: savedActions, timeline };
 }
 
 export function WorkspaceProvider({ children }) {
-  const [state, setState] = useState(() => loadWorkspace());
+  const { user, session, syncProfile } = useAuth();
+  const [state, setState] = useState(() => emptyWorkspace());
+  const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+  const [legacyWorkspace] = useState(readLegacyWorkspace);
+  const [lastImport, setLastImport] = useState(null);
+  const preferencesRef = useRef(state.preferences);
+  preferencesRef.current = state.preferences;
+
+  const refresh = useCallback(async () => {
+    const preferences = preferencesRef.current;
+    if (user?.isDemo) {
+      setState(sampleWorkspace(preferences));
+      setError('');
+      setLoading(false);
+      setReady(true);
+      return true;
+    }
+    if (!session?.access_token) {
+      setState(emptyWorkspace(preferences));
+      setError('');
+      setLoading(false);
+      setReady(true);
+      return true;
+    }
+
+    setLoading(true);
+    setError('');
+    try {
+      const { data } = await apiRequest('/api/workspace', { accessToken: session.access_token });
+      setState({
+        ...emptyWorkspace(preferences),
+        ...data,
+        workspaceName: data.profile?.workspace_name || 'My Workspace',
+        hasSampleData: false,
+        preferences,
+      });
+      syncProfile(data.profile);
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
+    } finally {
+      setLoading(false);
+      setReady(true);
+    }
+  }, [session?.access_token, syncProfile, user?.isDemo]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore storage quota errors
+    refresh();
+  }, [refresh]);
+
+  const requireRefresh = async () => {
+    if (!(await refresh())) throw new Error('The change was saved, but workspace data could not be refreshed.');
+  };
+
+  const addMeetingWithAnalysis = useCallback(async ({
+    title,
+    date,
+    participants,
+    transcript,
+    summary = '',
+    decisions = [],
+    idempotencyKey,
+  }) => {
+    if (user?.isDemo) {
+      const saved = makeSampleMeeting({
+        title, date, participants, transcript, summary, decisions,
+        actions: decisions.flatMap((decision, decisionIndex) =>
+          (decision.action_items || []).map((action) => ({ ...action, decisionIndex }))
+        ),
+      });
+      setState((previous) => ({
+        ...previous,
+        meetings: [saved.meeting, ...previous.meetings],
+        decisions: [...saved.decisions, ...previous.decisions],
+        actions: [...saved.actions, ...previous.actions],
+        timeline: [...saved.timeline, ...previous.timeline],
+      }));
+      return saved;
     }
-  }, [state]);
+    if (!session?.access_token) throw new Error('Sign in with a DecisionTrace account to save analyzed meetings.');
 
-  const addMeetingWithAnalysis = useCallback(
-    ({ title, date, participants, transcript, summary = '', decisions = [], actions = [] }) => {
-      const meetingId = `mtg-${Date.now()}`;
-      const newMeeting = {
-        id: meetingId,
-        title: title.trim(),
-        date: date || new Date().toISOString().slice(0, 10),
-        duration: `${Math.max(12, Math.round(transcript.split(/\s+/).length / 110))} min est.`,
-        participants: participants.filter(Boolean),
-        status: 'Reviewed',
-        summary:
-          summary?.trim() ||
-          decisions[0]?.summary ||
-          `Transcript captured (${transcript.split(/\r?\n/).filter(Boolean).length} lines).`,
+    const { data } = await apiRequest('/api/meetings/reviewed', {
+      method: 'POST',
+      accessToken: session.access_token,
+      body: JSON.stringify({
+        idempotency_key: idempotencyKey,
+        title,
+        date,
+        participants,
         transcript,
-        isSample: false,
-      };
+        summary,
+        decisions,
+      }),
+    });
+    await requireRefresh();
+    return {
+      meeting: { id: data.id, title, date, summary, transcript, participants },
+      decisions: [],
+      actions: [],
+    };
+  }, [session?.access_token, user?.isDemo, refresh]);
 
-      const savedDecisions = decisions.map((d, idx) => ({
-        id: `dec-${Date.now()}-${idx}`,
-        title: d.title.trim(),
-        summary: d.summary?.trim() || d.title.trim(),
-        reasoning: d.reasoning?.trim() || 'The reasoning behind this decision was not recorded.',
-        alternatives: (d.alternatives || []).filter((a) => a && a.trim()),
-        evidenceQuote: d.evidenceQuote?.trim() || '',
-        evidenceSpeaker: d.evidenceSpeaker?.trim() || null,
-        evidenceTimestamp: d.evidenceTimestamp?.trim() || null,
-        supportingQuotes: d.supportingQuotes || [],
-        meetingId,
-        meetingTitle: newMeeting.title,
-        date: newMeeting.date,
-        owner: d.owner?.trim() || 'Unassigned',
-        approvedBy: d.approvedBy?.trim() || 'Pending confirmation',
-        deadline: d.deadline?.trim() || null,
-        relatedTaskId: null,
-        status: d.status || 'Proposed',
-        confidence: d.confidence || 'Medium',
-        sourceType: d.evidenceQuote?.trim() ? 'explicit' : 'inferred',
-        versions: [
-          {
-            version: 'v1.0',
-            date: newMeeting.date,
-            author: d.owner?.trim() || participants[0] || 'Workspace Member',
-            note: `Recorded after human review of "${newMeeting.title}".`,
-            status: d.status || 'Approved',
-          },
-        ],
-        isSample: false,
-      }));
-
-      const savedActions = actions.map((a, idx) => ({
-        id: `act-${Date.now()}-${idx}`,
-        title: a.title.trim(),
-        owner: a.owner?.trim() || participants[0] || 'Unassigned',
-        meetingId,
-        meetingTitle: newMeeting.title,
-        decisionId: savedDecisions[0]?.id || null,
-        dueDate: a.dueDate || newMeeting.date,
-        status: a.status || 'To do',
-        isSample: false,
-      }));
-
-      const newTimelineEvents = savedDecisions.map((d, idx) => ({
-        id: `tl-${Date.now()}-${idx}`,
-        type: d.status === 'Approved' ? 'approved' : 'created',
-        date: d.date,
-        title:
-          d.status === 'Approved'
-            ? `Decision approved: ${d.title}`
-            : `Decision created: ${d.title}`,
-        description: `Reviewed and saved from "${newMeeting.title}".`,
-        decisionId: d.id,
-        actor: d.owner,
-        isSample: false,
-      }));
-
-      setState((prev) => ({
-        ...prev,
-        meetings: [newMeeting, ...prev.meetings],
-        decisions: [...savedDecisions, ...prev.decisions],
-        actions: [...savedActions, ...prev.actions],
-        timeline: [...newTimelineEvents, ...prev.timeline],
-      }));
-
-      return { meeting: newMeeting, decisions: savedDecisions, actions: savedActions };
-    },
-    []
-  );
-
-  const updateDecisionStatus = useCallback((decisionId, nextStatus, actor = 'You') => {
-    const today = new Date().toISOString().slice(0, 10);
-    setState((prev) => {
-      const target = prev.decisions.find((d) => d.id === decisionId);
-      if (!target || target.status === nextStatus) return prev;
-
-      const nextVersionNum = (target.versions?.length || 1) + 1;
-      const updatedDecisions = prev.decisions.map((d) =>
-        d.id === decisionId
-          ? {
-              ...d,
-              status: nextStatus,
-              versions: [
-                ...(d.versions || []),
-                {
-                  version: `v${nextVersionNum}.0`,
+  const updateDecisionStatus = useCallback(async (decisionId, nextStatus, actor = 'You') => {
+    if (user?.isDemo) {
+      const today = new Date().toISOString().slice(0, 10);
+      setState((previous) => {
+        const target = previous.decisions.find((decision) => decision.id === decisionId);
+        if (!target || target.status === nextStatus) return previous;
+        const nextVersion = (target.versions?.length || 1) + 1;
+        const type = {
+          Approved: 'approved',
+          Revised: 'revised',
+          Superseded: 'superseded',
+          Proposed: 'created',
+        }[nextStatus] || 'revised';
+        const updatedDecisions = previous.decisions.map((decision) =>
+          decision.id === decisionId
+            ? {
+                ...decision,
+                status: nextStatus,
+                versions: [...(decision.versions || []), {
+                  version: `v${nextVersion}.0`,
                   date: today,
                   author: actor,
-                  note: `Status updated from ${d.status} to ${nextStatus}.`,
+                  note: `Status updated from ${decision.status} to ${nextStatus}.`,
                   status: nextStatus,
-                },
-              ],
-            }
-          : d
-      );
+                }],
+              }
+            : decision
+        );
+        return {
+          ...previous,
+          decisions: updatedDecisions,
+          timeline: [{
+            id: `tl-${crypto.randomUUID()}`,
+            type,
+            date: today,
+            title: `Decision ${nextStatus.toLowerCase()}: ${target.title}`,
+            description: `Updated from ${target.status} to ${nextStatus}.`,
+            decisionId,
+            actor,
+            isSample: false,
+          }, ...previous.timeline],
+        };
+      });
+      return;
+    }
+    if (!session?.access_token) throw new Error('Sign in before updating a decision.');
+    await apiRequest(`/api/decisions/${encodeURIComponent(decisionId)}`, {
+      method: 'PATCH',
+      accessToken: session.access_token,
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    await requireRefresh();
+  }, [session?.access_token, user?.isDemo, refresh]);
 
-      const typeMap = {
-        Approved: 'approved',
-        Revised: 'revised',
-        Superseded: 'superseded',
-        Proposed: 'created',
-      };
+  const updateAction = useCallback(async (actionId, patch) => {
+    if (user?.isDemo) {
+      setState((previous) => ({
+        ...previous,
+        actions: previous.actions.map((action) => action.id === actionId ? { ...action, ...patch } : action),
+      }));
+      return;
+    }
+    if (!session?.access_token) throw new Error('Sign in before updating a task.');
+    await apiRequest(`/api/tasks/${encodeURIComponent(actionId)}`, {
+      method: 'PATCH',
+      accessToken: session.access_token,
+      body: JSON.stringify({
+        ...patch,
+        ...(patch.dueDate !== undefined ? { dueDate: patch.dueDate } : {}),
+      }),
+    });
+    await requireRefresh();
+  }, [session?.access_token, user?.isDemo, refresh]);
 
-      const newEvent = {
-        id: `tl-${Date.now()}`,
-        type: typeMap[nextStatus] || 'revised',
-        date: today,
-        title: `Decision ${nextStatus.toLowerCase()}: ${target.title}`,
-        description: `Updated from ${target.status} to ${nextStatus}.`,
-        decisionId,
-        actor,
+  const addAction = useCallback(async (action) => {
+    if (user?.isDemo) {
+      const created = {
+        ...action,
+        id: `act-${crypto.randomUUID()}`,
+        title: action.title.trim(),
+        owner: action.owner?.trim() || 'Unassigned',
+        meetingId: action.meetingId || null,
+        meetingTitle: action.meetingTitle || 'Manual entry',
+        decisionId: action.decisionId || null,
+        dueDate: action.dueDate || null,
+        status: action.status || 'To do',
         isSample: false,
       };
-
-      return {
-        ...prev,
-        decisions: updatedDecisions,
-        timeline: [newEvent, ...prev.timeline],
-      };
+      setState((previous) => ({ ...previous, actions: [created, ...previous.actions] }));
+      return created;
+    }
+    if (!session?.access_token) throw new Error('Sign in before creating a task.');
+    const { data } = await apiRequest('/api/tasks', {
+      method: 'POST',
+      accessToken: session.access_token,
+      body: JSON.stringify({
+        ...action,
+        idempotency_key: action.idempotencyKey || crypto.randomUUID(),
+      }),
     });
-  }, []);
+    await requireRefresh();
+    return data;
+  }, [session?.access_token, user?.isDemo, refresh]);
 
-  const updateAction = useCallback((actionId, patch) => {
-    setState((prev) => ({
-      ...prev,
-      actions: prev.actions.map((a) => (a.id === actionId ? { ...a, ...patch } : a)),
-    }));
-  }, []);
-
-  const addAction = useCallback((action) => {
-    const created = {
-      id: `act-${Date.now()}`,
-      title: action.title.trim(),
-      owner: action.owner?.trim() || 'Unassigned',
-      meetingId: action.meetingId || null,
-      meetingTitle: action.meetingTitle || 'Manual entry',
-      decisionId: action.decisionId || null,
-      dueDate: action.dueDate || new Date().toISOString().slice(0, 10),
-      status: action.status || 'To do',
-      isSample: false,
-    };
-    setState((prev) => ({ ...prev, actions: [created, ...prev.actions] }));
-    return created;
-  }, []);
-
-  const updateWorkspaceName = useCallback((name) => {
-    setState((prev) => ({ ...prev, workspaceName: name.trim() || prev.workspaceName }));
-  }, []);
+  const updateWorkspaceName = useCallback(async (name) => {
+    const cleanedName = name.trim();
+    if (!cleanedName) throw new Error('Workspace name is required.');
+    if (user?.isDemo) {
+      setState((previous) => ({ ...previous, workspaceName: cleanedName }));
+      return;
+    }
+    if (!session?.access_token) throw new Error('Sign in before updating workspace settings.');
+    const { data } = await apiRequest('/api/profile', {
+      method: 'PATCH',
+      accessToken: session.access_token,
+      body: JSON.stringify({ workspaceName: cleanedName }),
+    });
+    setState((previous) => ({ ...previous, workspaceName: data.workspace_name }));
+    syncProfile(data);
+  }, [session?.access_token, syncProfile, user?.isDemo]);
 
   const updatePreferences = useCallback((patch) => {
-    setState((prev) => ({ ...prev, preferences: { ...prev.preferences, ...patch } }));
-  }, []);
-
-  const loadSampleData = useCallback(() => {
-    setState(createInitialState());
+    const preferences = { ...preferencesRef.current, ...patch };
+    preferencesRef.current = preferences;
+    setState((previous) => ({ ...previous, preferences }));
+    try {
+      localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+    } catch {
+      setError('Preferences could not be saved in this browser.');
+    }
   }, []);
 
   const clearSampleData = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
+    if (!user?.isDemo) return;
+    setState((previous) => ({
+      ...previous,
       hasSampleData: false,
-      workspaceName: prev.workspaceName.replace(' (Sample)', ''),
-      meetings: prev.meetings.filter((m) => !m.isSample),
-      decisions: prev.decisions.filter((d) => !d.isSample),
-      actions: prev.actions.filter((a) => !a.isSample),
-      timeline: prev.timeline.filter((t) => !t.isSample),
+      workspaceName: previous.workspaceName.replace(' (Sample)', ''),
+      meetings: previous.meetings.filter((meeting) => !meeting.isSample),
+      decisions: previous.decisions.filter((decision) => !decision.isSample),
+      actions: previous.actions.filter((action) => !action.isSample),
+      timeline: previous.timeline.filter((event) => !event.isSample),
     }));
-  }, []);
+  }, [user?.isDemo]);
+
+  const loadSampleData = useCallback(() => {
+    if (user?.isDemo) setState(sampleWorkspace(state.preferences));
+  }, [state.preferences, user?.isDemo]);
+
+  const downloadLegacyBackup = useCallback(() => {
+    if (!legacyWorkspace) throw new Error('No readable legacy workspace data was found in this browser.');
+    const blob = new Blob([JSON.stringify(legacyWorkspace, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `decisiontrace-legacy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [legacyWorkspace]);
+
+  const importLegacyData = useCallback(async () => {
+    if (!legacyWorkspace) throw new Error('No readable legacy workspace data was found in this browser.');
+    if (!session?.access_token || user?.isDemo) throw new Error('Sign in with a real account before importing records.');
+    let importId = localStorage.getItem(IMPORT_KEY);
+    if (!importId) {
+      importId = crypto.randomUUID();
+      localStorage.setItem(IMPORT_KEY, importId);
+    }
+    const { data } = await apiRequest('/api/import/legacy-workspace', {
+      method: 'POST',
+      accessToken: session.access_token,
+      body: JSON.stringify({ import_id: importId, workspace: legacyWorkspace }),
+    });
+    setLastImport(data);
+    await requireRefresh();
+    return data;
+  }, [legacyWorkspace, session?.access_token, user?.isDemo, refresh]);
 
   return (
     <WorkspaceContext.Provider
       value={{
         ...state,
+        loading,
+        ready,
+        error,
+        hasLegacyData: Boolean(legacyWorkspace),
+        lastImport,
+        refresh,
         addMeetingWithAnalysis,
         updateDecisionStatus,
         updateAction,
@@ -252,6 +418,8 @@ export function WorkspaceProvider({ children }) {
         updatePreferences,
         loadSampleData,
         clearSampleData,
+        downloadLegacyBackup,
+        importLegacyData,
       }}
     >
       {children}

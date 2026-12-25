@@ -9,13 +9,12 @@ import { useToast } from '../context/ToastContext';
 export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [forgotOpen, setForgotOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const { login, enterSampleWorkspace } = useAuth();
+  const { login, enterSampleWorkspace, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -34,7 +33,7 @@ export function LoginPage() {
 
     setLoading(true);
     try {
-      const result = await login({ email, password, remember });
+      const result = await login({ email, password });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -50,7 +49,7 @@ export function LoginPage() {
     enterSampleWorkspace();
     toast({
       title: 'Sample workspace ready',
-      description: 'Exploring realistic demo meetings and decisions stored locally.',
+      description: 'Explore sample records. Sign in to analyze and save meetings.',
       variant: 'info',
     });
     navigate('/app');
@@ -59,7 +58,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Continue where your team's decisions left off."
+      subtitle="Your team's decisions, all in context."
       footer={
         <>
           Don&apos;t have an account?{' '}
@@ -82,7 +81,7 @@ export function LoginPage() {
 
         <div>
           <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-ink">
-            Email address
+          Email
           </label>
           <input
             id="login-email"
@@ -91,7 +90,7 @@ export function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
-            className="h-10 w-full rounded-lg border border-line bg-canvas/60 px-3.5 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
+            className="h-10 w-full rounded-md border border-line bg-canvas/60 px-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
           />
         </div>
 
@@ -116,7 +115,7 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="h-10 w-full rounded-lg border border-line bg-canvas/60 pl-3.5 pr-10 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
+              className="h-10 w-full rounded-md border border-line bg-canvas/60 pl-3 pr-10 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
             />
             <button
               type="button"
@@ -131,20 +130,9 @@ export function LoginPage() {
 
         {forgotOpen && (
           <div className="rounded-lg border border-line bg-surface-subtle px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary">
-            Accounts in this preview are stored locally in your browser without an email server.
-            Create a new local account or open the sample workspace below.
+            Password recovery is not configured for this deployment.
           </div>
         )}
-
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-secondary select-none">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-line-strong accent-[var(--accent)]"
-          />
-          Remember me on this browser
-        </label>
 
         <Button type="submit" loading={loading} className="h-10 w-full">
           Sign in
@@ -161,13 +149,13 @@ export function LoginPage() {
           </div>
         </div>
 
-        <Button variant="secondary" className="h-10 w-full" onClick={handleDemo}>
-          Explore sample workspace
+        <Button variant="secondary" className="h-10 w-full" onClick={handleDemo} disabled={authLoading}>
+          Try sample workspace
           <ArrowRight className="h-3.5 w-3.5" />
         </Button>
 
         <p className="text-center text-[11px] leading-relaxed text-ink-muted">
-          Local preview mode: authentication and workspace data stay in your browser storage.
+          Your session is securely managed by Supabase Auth.
         </p>
       </form>
     </AuthLayout>

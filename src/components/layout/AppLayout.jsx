@@ -6,6 +6,8 @@ import { SidebarContent, NAV_ITEMS } from './Sidebar';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
+import { useWorkspace } from '../../context/WorkspaceContext';
+import { useToast } from '../../context/ToastContext';
 import { getInitials } from '../../utils/formatters';
 
 function getPageTitle(pathname) {
@@ -31,6 +33,8 @@ export function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { loading: workspaceLoading, ready: workspaceReady, error: workspaceError, refresh } = useWorkspace();
+  const { toast } = useToast();
 
   useEffect(() => {
     try {
@@ -64,6 +68,14 @@ export function AppLayout() {
   };
 
   const title = getPageTitle(location.pathname);
+  const handleLogout = async () => {
+    const result = await logout();
+    if (!result.ok) {
+      toast({ title: 'Sign out failed', description: result.error, variant: 'error' });
+      return;
+    }
+    navigate('/');
+  };
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -89,7 +101,7 @@ export function AppLayout() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] lg:hidden"
+              className="fixed inset-0 z-50 bg-overlay/55 backdrop-blur-[1px] lg:hidden"
             />
             <motion.aside
               initial={{ x: '-100%' }}
@@ -107,7 +119,7 @@ export function AppLayout() {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -136,7 +148,7 @@ export function AppLayout() {
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search decisions..."
                 aria-label="Search decisions"
-                className="h-8 w-48 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-muted transition-all focus:w-64 focus:border-accent focus:outline-none"
+                className="h-8 w-48 rounded-md border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-muted transition-all focus:w-64 focus:border-accent focus:outline-none"
               />
             </form>
 
@@ -197,10 +209,7 @@ export function AppLayout() {
                     <div className="border-t border-line pt-1">
                       <button
                         type="button"
-                        onClick={() => {
-                          logout();
-                          navigate('/');
-                        }}
+                        onClick={handleLogout}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink"
                       >
                         <LogOut className="h-4 w-4" />
@@ -215,15 +224,27 @@ export function AppLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-[1160px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Outlet />
-          </motion.div>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          {workspaceError && (
+            <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger">
+              <span>{workspaceError}</span>
+              <Button variant="secondary" size="sm" onClick={refresh}>Retry</Button>
+            </div>
+          )}
+          {workspaceLoading && !workspaceReady ? (
+            <div className="py-12 text-center text-sm text-ink-secondary" role="status" aria-busy="true">
+              Loading your workspace…
+            </div>
+          ) : (
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Outlet />
+            </motion.div>
+          )}
         </main>
       </div>
     </div>

@@ -10,7 +10,8 @@ export function ThemeToggle({ className = '', showLabel = false }) {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? 'Dark mode' : 'Light mode'}
+      aria-pressed={isDark}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       className={`inline-flex items-center justify-center gap-2 rounded-lg border border-transparent p-2 text-ink-secondary transition-colors duration-150 hover:bg-surface-hover hover:text-ink ${className}`}
     >

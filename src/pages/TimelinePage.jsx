@@ -46,12 +46,10 @@ export function TimelinePage() {
   }, [timeline, filterType]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-5">
       <div>
         <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink">Decision Timeline</h2>
-        <p className="mt-1 text-sm text-ink-secondary">
-          A chronological record of how decisions were created, approved, revised, and superseded.
-        </p>
+        <p className="mt-1 text-sm text-ink-secondary">Decision changes, in chronological order.</p>
       </div>
 
       {/* Filter pills */}
@@ -63,7 +61,7 @@ export function TimelinePage() {
               key={t}
               type="button"
               onClick={() => setFilterType(t)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+              className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
                 active
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-secondary hover:bg-surface-hover hover:text-ink'
@@ -102,7 +100,7 @@ export function TimelinePage() {
                     <Icon className="h-4 w-4" strokeWidth={1.75} />
                   </span>
 
-                  <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+                  <div className="border border-line bg-surface p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                       <span className="font-medium text-ink-secondary">{cfg.label}</span>
                       <span className="tabular-nums">{formatDate(ev.date)}</span>

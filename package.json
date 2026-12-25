@@ -6,11 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:serverpod": "vite build --outDir decisiontrace/decisiontrace_server/web/app --emptyOutDir",
     "preview": "vite preview",
     "server": "node server/index.js",
+    "test": "npm --prefix server test",
     "test:gemini": "node server/testGemini.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",

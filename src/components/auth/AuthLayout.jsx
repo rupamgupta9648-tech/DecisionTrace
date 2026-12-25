@@ -7,25 +7,25 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 export function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-8">
-        <Link to="/" className="focus-visible:outline-none">
+      <header className="flex h-14 shrink-0 items-center justify-between px-5 sm:px-8">
+        <Link to="/">
           <Logo />
         </Link>
         <ThemeToggle />
       </header>
 
       <main className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
-        <div className="grid w-full max-w-4xl items-center gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="grid w-full max-w-5xl items-center gap-10 lg:grid-cols-12 lg:gap-16">
           {/* Left subtle context column */}
           <div className="hidden lg:col-span-5 lg:block">
             <p className="text-[11px] font-medium uppercase tracking-[0.09em] text-accent">
               Traceable memory
             </p>
-            <h2 className="mt-3 text-2xl font-semibold leading-snug tracking-[-0.025em] text-ink">
-              Decisions connected to the exact conversation that created them.
+            <h2 className="mt-3 max-w-sm text-2xl font-semibold leading-snug tracking-[-0.03em] text-ink">
+              The context behind every call, always within reach.
             </h2>
 
-            <div className="mt-8 space-y-4 border-l border-line pl-5">
+            <div className="mt-8 space-y-5 border-l border-line pl-5">
               <div className="relative">
                 <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-accent" />
                 <p className="text-xs font-medium text-ink">Dec 08 · Architecture Review</p>
@@ -40,7 +40,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
                   Revised to free read-only viewers across paid tiers.
                 </p>
               </div>
-              <div className="relative rounded-lg border border-line bg-surface p-3 shadow-subtle">
+              <div className="relative border border-line bg-surface p-3">
                 <span className="absolute -left-[25px] top-4 h-2 w-2 rounded-full border-2 border-accent bg-canvas" />
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
                   <Quote className="h-3 w-3 text-accent" />
@@ -59,10 +59,10 @@ export function AuthLayout({ title, subtitle, children, footer }) {
 
           {/* Right auth surface */}
           <div className="mx-auto w-full max-w-md lg:col-span-7">
-            <div className="rounded-xl border border-line bg-surface p-6 shadow-subtle sm:p-8">
+            <div className="border border-line bg-surface p-6 sm:p-8">
               <div className="mb-6">
-                <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink">{title}</h1>
-                <p className="mt-1.5 text-sm text-ink-secondary">{subtitle}</p>
+                <h1 className="text-2xl font-semibold tracking-[-0.03em] text-ink">{title}</h1>
+                <p className="mt-1 text-sm text-ink-secondary">{subtitle}</p>
               </div>
               {children}
             </div>

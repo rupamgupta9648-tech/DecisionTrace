@@ -49,3 +49,44 @@
 - **Restart required for live port `5001`:** Your existing Node server process on port `5001` was left untouched; restart it (`npm run server`) to serve the updated `POST /api/analyze-meeting` contract.
 - **No browser automation run:** Open `http://localhost:5173/app/meetings?new=1` to visually verify form states and decision card rendering in the browser.
 - **No Supabase yet:** Saved meetings remain in browser `localStorage` until Phase 4.
+
+## Phase 1 — Serverpod Cloud Migration Audit (2026-12-24)
+
+- Inspected the repository structure, root/server npm manifests, README and existing audit/development docs, React routes/contexts/pages, Express API and middleware, Gemini service, Supabase client and migration, environment variable names, tests, and build scripts.
+- Checked current official Serverpod documentation: version 4.2.0; Cloud deployment and managed PostgreSQL; custom HTTP/REST routes; React-compatible `SpaRoute`; static-file and non-Dart asset packaging; and Serverpod Auth. The organizer quickstart redirects to App Studio's Flutter-based workflow; this project can keep React using the documented SPA route rather than replacing the UI with Flutter.
+- `npm test` — PASS, 7 tests. `npm run build` — PASS. No Serverpod tests or build are available because Dart, Flutter, Serverpod CLI, and Serverpod project files are absent.
+- Supabase credentials for the URL and service-role are not configured in the inspected environment, so live database, auth, RLS, user inventory, and data migration remain unverified. No secret values were copied to this log.
+- Found credential-shaped strings in the environment example files present in the worktree; validity is unknown. Do not reuse them; replace with inert placeholders and rotate if genuine.
+- Created [`docs/SERVERPOD_MIGRATION_AUDIT.md`](docs/SERVERPOD_MIGRATION_AUDIT.md) with the existing architecture, API migration map, data/auth considerations, Cloud-compatible React architecture, official references, blockers, and a gated deployment plan.
+- **Phase 1 only:** no application source, dependencies, Supabase data, or deployment files changed; no Serverpod scaffold, account sign-in, project creation, or deployment started.
+
+## Phase 2 — Serverpod React-hosting proof (2026-12-24)
+
+- Installed and verified Flutter 3.47.7, Dart 3.13.5, and Serverpod CLI 4.2.0. Scaffolded a server-only workspace under `decisiontrace/` with `decisiontrace_server` and `decisiontrace_client`; no Flutter app, auth module, or data migration was created.
+- Added a Vite build target that writes the existing React production assets to `decisiontrace/decisiontrace_server/web/app`. Registered Serverpod `SpaRoute` plus a minimal JSON `GET /api/health` route and enabled the local development web server on port 8082.
+- Replaced credential-shaped values in `.env.example` and `server/.env.example` with inert setup placeholders. No `.env` values were copied to documentation or output. Any previously genuine value should be rotated.
+- Verification: `npm run build:serverpod` PASS; `npm run build` PASS; `npm test` PASS (7/7); `dart analyze` PASS; `dart test` PASS; `git diff --check` PASS. Local HTTP smoke checks PASS for `/api/health`, `/`, `/decisions/demo-id`, and all generated JS/CSS assets on port 8082. Temporary Serverpod runner was stopped after verification.
+- The first runner attempt correctly failed because the generated config had no web-server section; added the development web-server config and restarted successfully.
+- **Not verified:** live Supabase inventory/backup, real authentication, Serverpod API/data migration, Gemini on Serverpod, Cloud packaging/deployment, Cloud secrets, and live URL. No Cloud account sign-in or deployment was attempted.
+- Next gate: privately configure local Supabase access or provide a sanitized local export so existing users/data can be inventoried before choosing an auth/data migration. Do not paste credentials into chat.
+
+## Serverpod Cloud deployment readiness (2026-12-25)
+
+- Checked the official Serverpod 4.2 Cloud deployment, non-Dart assets, managed database, billing, and secrets documentation.
+- Verified local ports: API `8080`, Insights `8081`, Web `8082`. The app and health route are on `pod.webServer`; Cloud's Web URL is the correct host for `/` and `/api/health`.
+- Confirmed the Vite output path matches `web/app`; the template `.gitignore` excludes it, while the official Cloud `.scloudignore` default includes `!web/**`. A Cloud dry-run is still required after authentication/project linking.
+- Updated the production config template with the Web server port and Cloud-style host placeholders. Cloud-managed production configuration/database values are injected by the platform; no local secret values were copied.
+- Confirmed Gemini can be stored as an encrypted Serverpod Cloud password and read via `session.serverpod.getPassword(...)`. The Gemini implementation remains in Express; no Serverpod key or AI endpoint was created.
+- Cloud CLI was installed and checked. `serverpod cloud me` required browser login; the waiting process was stopped without authenticating, creating a project, or deploying.
+- Follow-up checks: `npm run build:serverpod` PASS, `dart analyze` PASS, and `git diff --check` PASS after the production-config/doc updates. The API/database migration, Cloud project, subscription, and deployment were not started.
+- Next exact gate: owner runs `serverpod cloud auth login`, authorizes the CLI in the browser, then chooses a project/plan in `serverpod cloud launch`. Stop for approval if a paid plan or payment details are requested.
+
+## Urgent Serverpod Cloud launch diagnosis (2026-12-25)
+
+- Rechecked Cloud auth: authenticated. `serverpod cloud project list` returned no projects.
+- Inspected Serverpod Cloud CLI 1.7.0 source. The “Failed to create project” error occurs after a hard-coded five-minute local callback timeout while waiting for the browser to redirect with `projectId`. The message alone does not reveal whether the console rejected creation or the callback failed; no project appearing in the list confirms there is currently nothing to deploy.
+- No blind retry or Cloud project creation was performed. Documented a manual console creation + CLI project-link path to avoid the new-project callback on the next launch.
+- Rebuilt the React assets and ran `npm test` (7/7 PASS), `npm run build:serverpod` (PASS), `dart analyze` (PASS), and `dart test` (PASS).
+- Added an explicit Serverpod API fallback so unimplemented `/api/**` calls return `501` JSON instead of the SPA shell's misleading `200`. Local smoke check passed for `/api/health`, `/api/workspace`, `/`, and `/app/meetings`.
+- Added root [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md); updated the Serverpod deployment doc and README.
+- No Cloud resources, billing plan, deployment, user data, or secret values were changed. Supabase variables are still absent from `server/.env`; full API/auth/database/Gemini migration remains unverified.

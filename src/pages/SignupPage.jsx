@@ -13,6 +13,7 @@ export function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
   const { signup } = useAuth();
@@ -22,6 +23,7 @@ export function SignupPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setNotice('');
 
     if (name.trim().length < 2) {
       setError('Please enter your full name.');
@@ -47,9 +49,13 @@ export function SignupPage() {
         setError(result.error);
         return;
       }
+      if (result.requiresEmailConfirmation) {
+        setNotice('Check your email to confirm your account, then sign in.');
+        return;
+      }
       toast({
-        title: 'Workspace created',
-        description: 'Sample data is included to help you explore. You can clear it anytime in Settings.',
+        title: 'Account created',
+        description: 'Your private workspace is ready.',
       });
       navigate('/app');
     } finally {
@@ -59,8 +65,8 @@ export function SignupPage() {
 
   return (
     <AuthLayout
-      title="Create your workspace."
-      subtitle="Start keeping your team's decisions connected to their evidence."
+      title="Create your workspace"
+      subtitle="Keep your team's decisions connected to the evidence."
       footer={
         <>
           Already have an account?{' '}
@@ -80,6 +86,11 @@ export function SignupPage() {
             <span>{error}</span>
           </div>
         )}
+        {notice && (
+          <div role="status" className="rounded-lg border border-line bg-surface-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
+            {notice}
+          </div>
+        )}
 
         <div>
           <label htmlFor="signup-name" className="mb-1.5 block text-xs font-medium text-ink">
@@ -92,7 +103,7 @@ export function SignupPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ananya Rao"
-            className="h-10 w-full rounded-lg border border-line bg-canvas/60 px-3.5 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
+            className="h-10 w-full rounded-md border border-line bg-canvas/60 px-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
           />
         </div>
 
@@ -107,7 +118,7 @@ export function SignupPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
-            className="h-10 w-full rounded-lg border border-line bg-canvas/60 px-3.5 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
+            className="h-10 w-full rounded-md border border-line bg-canvas/60 px-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
           />
         </div>
 
@@ -123,7 +134,7 @@ export function SignupPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className="h-10 w-full rounded-lg border border-line bg-canvas/60 pl-3.5 pr-10 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
+              className="h-10 w-full rounded-md border border-line bg-canvas/60 pl-3 pr-10 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
             />
             <button
               type="button"
@@ -147,7 +158,7 @@ export function SignupPage() {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Re-enter your password"
-            className="h-10 w-full rounded-lg border border-line bg-canvas/60 px-3.5 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
+            className="h-10 w-full rounded-md border border-line bg-canvas/60 px-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-none"
           />
         </div>
 
@@ -156,7 +167,7 @@ export function SignupPage() {
         </Button>
 
         <p className="text-center text-[11px] leading-relaxed text-ink-muted">
-          No external backend is connected in this preview; accounts are saved locally in your browser with SHA-256 hashing.
+          Your password and session are managed by Supabase Auth.
         </p>
       </form>
     </AuthLayout>

@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Logo } from '../ui/Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
-import { Button } from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
 
 export function Navbar() {
@@ -28,7 +27,7 @@ export function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link to="/" className="shrink-0 focus-visible:outline-none">
+        <Link to="/" className="shrink-0">
           <Logo />
         </Link>
 
@@ -49,8 +48,11 @@ export function Navbar() {
           <div className="h-4 w-px bg-line" aria-hidden="true" />
           <ThemeToggle />
           {isAuthenticated ? (
-            <Link to="/app">
-              <Button size="sm">Open workspace</Button>
+            <Link
+              to="/app"
+              className="inline-flex h-8 items-center rounded-md bg-accent px-3 text-xs font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+            >
+              Open workspace
             </Link>
           ) : (
             <>
@@ -60,8 +62,12 @@ export function Navbar() {
               >
                 Sign in
               </Link>
-              <Link to="/signup">
-                <Button size="sm">Get started</Button>
+              <Link
+                to="/signup"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+              >
+                Get started
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </>
           )}
@@ -74,7 +80,9 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            className="rounded-lg p-2 text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink"
+            aria-expanded={mobileOpen}
+            aria-controls="public-mobile-menu"
+            className="rounded-md p-2 text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -85,6 +93,7 @@ export function Navbar() {
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
+            id="public-mobile-menu"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
@@ -108,18 +117,28 @@ export function Navbar() {
               </a>
               <div className="my-2 h-px bg-line" />
               {isAuthenticated ? (
-                <Link to="/app" onClick={() => setMobileOpen(false)}>
-                  <Button className="w-full">Open workspace</Button>
+                <Link
+                  to="/app"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex h-10 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-accent-ink hover:bg-accent-hover"
+                >
+                  Open workspace
                 </Link>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <Link to="/login" onClick={() => setMobileOpen(false)}>
-                    <Button variant="secondary" className="w-full">
-                      Sign in
-                    </Button>
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex h-10 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink hover:bg-surface-hover"
+                  >
+                    Sign in
                   </Link>
-                  <Link to="/signup" onClick={() => setMobileOpen(false)}>
-                    <Button className="w-full">Get started</Button>
+                  <Link
+                    to="/signup"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex h-10 items-center justify-center rounded-md bg-accent text-sm font-medium text-accent-ink hover:bg-accent-hover"
+                  >
+                    Get started
                   </Link>
                 </div>
               )}

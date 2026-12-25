@@ -17,6 +17,9 @@ export function ActionTrackerPage() {
   const [editDraft, setEditDraft] = useState({ title: '', owner: '', dueDate: '' });
 
   const [showAdd, setShowAdd] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [taskRequestKey, setTaskRequestKey] = useState(() => crypto.randomUUID());
+  const [formError, setFormError] = useState('');
   const [newTask, setNewTask] = useState({
     title: '',
     owner: '',
@@ -37,46 +40,67 @@ export function ActionTrackerPage() {
     });
   };
 
-  const saveEdit = (id) => {
+  const saveEdit = async (id) => {
     if (!editDraft.title.trim()) return;
-    updateAction(id, {
-      title: editDraft.title.trim(),
-      owner: editDraft.owner.trim() || 'Unassigned',
-      dueDate: editDraft.dueDate,
-    });
-    setEditingId(null);
-    toast({ title: 'Action item updated' });
+    try {
+      await updateAction(id, {
+        title: editDraft.title.trim(),
+        owner: editDraft.owner.trim() || 'Unassigned',
+        dueDate: editDraft.dueDate,
+      });
+      setEditingId(null);
+      toast({ title: 'Action item updated' });
+    } catch (error) {
+      toast({ title: 'Task update failed', description: error.message, variant: 'error' });
+    }
   };
 
-  const handleStatusChange = (id, status) => {
-    updateAction(id, { status });
-    toast({ title: 'Status updated', description: `Task marked as ${status}.`, variant: 'info' });
+  const handleStatusChange = async (id, status) => {
+    try {
+      await updateAction(id, { status });
+      toast({ title: 'Status updated', description: `Task marked as ${status}.`, variant: 'info' });
+    } catch (error) {
+      toast({ title: 'Status update failed', description: error.message, variant: 'error' });
+    }
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
-    if (!newTask.title.trim()) return;
+    if (!newTask.title.trim()) {
+      setFormError('Enter a task name.');
+      return;
+    }
     const dec = decisions.find((d) => d.id === newTask.decisionId);
     const mtg = dec ? meetings.find((m) => m.id === dec.meetingId) : null;
 
-    addAction({
-      title: newTask.title,
-      owner: newTask.owner || 'Unassigned',
-      dueDate: newTask.dueDate,
-      decisionId: dec?.id || null,
-      meetingId: mtg?.id || null,
-      meetingTitle: mtg?.title || 'Manual entry',
-      status: 'To do',
-    });
+    setCreating(true);
+    try {
+      await addAction({
+        title: newTask.title,
+        owner: newTask.owner || 'Unassigned',
+        dueDate: newTask.dueDate,
+        decisionId: dec?.id || null,
+        meetingId: mtg?.id || null,
+        meetingTitle: mtg?.title || 'Manual entry',
+        status: 'To do',
+        idempotencyKey: taskRequestKey,
+      });
 
-    setNewTask({
-      title: '',
-      owner: '',
-      dueDate: new Date().toISOString().slice(0, 10),
-      decisionId: '',
-    });
-    setShowAdd(false);
-    toast({ title: 'Action item added' });
+      setNewTask({
+        title: '',
+        owner: '',
+        dueDate: new Date().toISOString().slice(0, 10),
+        decisionId: '',
+      });
+      setShowAdd(false);
+      setFormError('');
+      setTaskRequestKey(crypto.randomUUID());
+      toast({ title: 'Action item added' });
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
@@ -84,11 +108,13 @@ export function ActionTrackerPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-semibold tracking-[-0.025em] text-ink">Action Tracker</h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Keep responsibilities clear and work moving.
-          </p>
         </div>
-        <Button onClick={() => setShowAdd((p) => !p)}>
+        <Button
+          onClick={() => {
+            setShowAdd((p) => !p);
+            setFormError('');
+          }}
+        >
           <Plus className="h-4 w-4" />
           New task
         </Button>
@@ -98,39 +124,52 @@ export function ActionTrackerPage() {
       {showAdd && (
         <form
           onSubmit={handleCreate}
-          className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-12 sm:items-end"
+          className="grid gap-3 border border-line bg-surface p-4 sm:grid-cols-12 sm:items-end"
         >
+          {formError && (
+            <p id="new-action-error" role="alert" className="text-xs text-danger sm:col-span-12">
+              {formError}
+            </p>
+          )}
           <div className="sm:col-span-5">
-            <label className="mb-1 block text-xs font-medium text-ink-secondary">Task</label>
+            <label htmlFor="new-action-title" className="mb-1 block text-xs font-medium text-ink-secondary">Task</label>
             <input
+              id="new-action-title"
               type="text"
               value={newTask.title}
-              onChange={(e) => setNewTask((p) => ({ ...p, title: e.target.value }))}
+              onChange={(e) => {
+                setNewTask((p) => ({ ...p, title: e.target.value }));
+                setFormError('');
+              }}
               placeholder="Describe the follow-up..."
-              className="h-9 w-full rounded-lg border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+              aria-invalid={Boolean(formError)}
+              aria-describedby={formError ? 'new-action-error' : undefined}
+              className="h-9 w-full rounded-md border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
             />
           </div>
           <div className="sm:col-span-3">
-            <label className="mb-1 block text-xs font-medium text-ink-secondary">Assigned to</label>
+            <label htmlFor="new-action-owner" className="mb-1 block text-xs font-medium text-ink-secondary">Assigned to</label>
             <input
+              id="new-action-owner"
               type="text"
               value={newTask.owner}
               onChange={(e) => setNewTask((p) => ({ ...p, owner: e.target.value }))}
               placeholder="Owner name"
-              className="h-9 w-full rounded-lg border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+              className="h-9 w-full rounded-md border border-line bg-canvas/50 px-3 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-ink-secondary">Due date</label>
+            <label htmlFor="new-action-date" className="mb-1 block text-xs font-medium text-ink-secondary">Due date</label>
             <input
+              id="new-action-date"
               type="date"
               value={newTask.dueDate}
               onChange={(e) => setNewTask((p) => ({ ...p, dueDate: e.target.value }))}
-              className="h-9 w-full rounded-lg border border-line bg-canvas/50 px-2 text-xs text-ink focus:border-accent focus:bg-surface focus:outline-none"
+              className="h-9 w-full rounded-md border border-line bg-canvas/50 px-2 text-xs text-ink focus:border-accent focus:bg-surface focus:outline-none"
             />
           </div>
           <div className="flex gap-2 sm:col-span-2">
-            <Button type="submit" size="sm" className="h-9 flex-1">
+            <Button type="submit" size="sm" className="h-9 flex-1" loading={creating}>
               Add
             </Button>
             <Button
@@ -177,7 +216,7 @@ export function ActionTrackerPage() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 active
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-secondary hover:bg-surface-hover hover:text-ink'
@@ -198,7 +237,7 @@ export function ActionTrackerPage() {
           description="Try switching the status filter or add a new follow-up task."
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="overflow-hidden border-y border-line bg-surface">
           {/* Desktop header */}
           <div className="hidden grid-cols-12 gap-4 border-b border-line bg-surface-subtle/60 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.05em] text-ink-muted md:grid">
             <span className="col-span-4">Task</span>
